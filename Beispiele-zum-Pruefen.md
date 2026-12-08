@@ -78,7 +78,7 @@ Bitte besonders prüfen: Spanisch (Grammatik, Akzente, Natürlichkeit), die Regi
 
 - Kategorie: Kollokation · Thema: Elternsprechtag · Register: formal · Niveau: B2
 - Deutsch: einen Termin vereinbaren
-- Spanisch erklärt: fijar con otra persona el día y la hora de una reunión
+- Spanisch erklärt: establecer con otra persona el día y la hora de una reunión
 - Satz: Le propongo **concertar** una cita para hablar del rendimiento de su hijo.
 - Alle richtigen Lösungen: concertar, fijar, acordar, programar, agendar
 - Falsche Optionen: tomar, llevar, entregar
@@ -115,14 +115,14 @@ Bitte besonders prüfen: Spanisch (Grammatik, Akzente, Natürlichkeit), die Regi
 
 - Kategorie: Kollokation · Thema: Ordnungsmaßnahmen · Register: formal · Niveau: C1
 - Deutsch: eine Sanktion verhängen
-- Spanisch erklärt: aplicar oficialmente un castigo a alguien
+- Spanisch erklärt: decidir oficialmente un castigo para alguien
 - Satz: La dirección del colegio decidió **imponer** una sanción al alumno por la pelea.
 - Alle richtigen Lösungen: imponer, aplicar, poner
 - Falsche Optionen: colocar, hacer, tener
 - Schlichte Fassung: La dirección del colegio decidió castigar al alumno por la pelea.
 - Notiz: BEISPIEL. Amtssprache. „imponer“ ist am formellsten, „poner una sanción“ ist üblich im Alltag. Man „impone“ auch multas und normas.
 
-### x10 · el boletín de notas **(Region unsicher)**
+### x10 · el boletín (de notas) **(Region unsicher)**
 
 - Kategorie: Sonstiges · Thema: Elterngespräch · Register: neutral · Niveau: B2 · Region: Spanien
 - Deutsch: das Zeugnis, der Notenbericht
@@ -131,7 +131,7 @@ Bitte besonders prüfen: Spanisch (Grammatik, Akzente, Natürlichkeit), die Regi
 - Alle richtigen Lösungen: boletines, boletas
 - Falsche Optionen: boletos, billetes, libretos
 - Schlichte Fassung: Hoy los alumnos reciben sus notas del trimestre.
-- Variante Mexiko: **la boleta de calificaciones** (Lösung: boletas) **(unsicher)** · „Mañana se entrega la boleta de calificaciones.“
+- Variante Mexiko: **la boleta (de calificaciones)** (Lösung: boletas) **(unsicher)** · „Mañana se entrega la boleta de calificaciones.“
 - Variante Argentinien: **el boletín** (Lösung: boletines) **(unsicher)** · „Los boletines llegan a casa en julio.“
 - Notiz: BEISPIEL. Die regionalen Bezeichnungen sind mit ? markiert und sollten geprüft werden.
 
@@ -147,7 +147,7 @@ Lücken: 1 = tomar una decisión → tomar / adoptar; 2 = el ordenador → orden
 
 Estimada familia: Les propongo concertar una cita para hablar del rendimiento de su hijo. Ayer no pudieron asistir a la reunión de padres, y por eso les pido que justifiquen (justificar) por escrito las ausencias de esta semana. Si el comportamiento no mejora, la dirección del colegio podría imponer una sanción. Hoy se entregan los boletines de notas del trimestre.
 
-Lücken: 1 = concertar una cita → concertar / fijar / acordar / programar / agendar; 2 = asistir a → asistir; 3 = pedir que → justifiquen; 4 = imponer una sanción → imponer / aplicar / poner; 5 = el boletín de notas → boletines / boletas
+Lücken: 1 = concertar una cita → concertar / fijar / acordar / programar / agendar; 2 = asistir a → asistir; 3 = pedir que → justifiquen; 4 = imponer una sanción → imponer / aplicar / poner; 5 = el boletín (de notas) → boletines / boletas
 
 ## Sprech- und Schreibaufgaben
 

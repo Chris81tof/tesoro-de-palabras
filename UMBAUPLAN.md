@@ -89,6 +89,14 @@ scripts/                 serve.mjs
    - Umgesetzt: `ABNAHME.md` (Anforderungen mit Fundstelle und Test, Checkliste für das iPhone, bekannte Grenzen), `scripts/audit.js` (Abnahmelauf im Browser über alle Ansichten bei 320, 390 und 844 × 390, hell und dunkel: keine Befunde), `Beispiele-zum-Pruefen.md` (lesbare Liste der Beispielinhalte, erzeugt von `scripts/export-review.mjs`). Beim Gegenlesen zwei Fehler in den Beispieltexten behoben. Offen und nur von dir zu erledigen: Karten gegenlesen, Test auf dem iPhone, Offline-Test nach der Veröffentlichung.
 14. ✔ **Veröffentlichung:** GitHub-Repository, Actions mit Tests, Pages. **Nur nach Rückfrage.** Am 24.11.2026 nach ausdrücklicher Zustimmung umgesetzt: öffentliches Repository `Chris81tof/tesoro-de-palabras`, Pages über Actions, erreichbar unter https://chris81tof.github.io/tesoro-de-palabras/. Vorher wurde die Autor-Adresse in allen Commits auf die GitHub-noreply-Adresse umgeschrieben (Inhalt unverändert, Baum-Prüfsumme vorher und nachher gleich). Der erste Lauf scheiterte nach grünen Tests im Schritt `deploy-pages` (zeitliches Problem von GitHub, danach doppeltes Artefakt durch „Re-run“); ein frischer Lauf über `workflow_dispatch` war erfolgreich. Geprüft: alle Dateien erreichbar, Tests, Skripte und Projektnotizen nicht ausgeliefert, Service Worker registriert sich unter https, 65 Dateien im Cache, 55 Ressourcen beim zweiten Besuch vom Service Worker geliefert.
 
+## Nachtrag: Stimmigkeit der Karten (24.11.2026 bis 8.12.2026)
+
+Auslöser war eine Karte („siempre que“, Subjuntivo) in „Bedeutung Deutsch → Spanisch“: Die Lücke lag auf dem Verb, gefragt war aber die Wendung, und die stand offen im Satz. Ursache war meine Entscheidung, in dieser Richtung den Satz mit der Lücke an der Lösungsstelle zu zeigen.
+- Bedeutung (Deutsch → Spanisch) und Karteikarten-Vorderseite fragen nach der Wendung: Sie fehlt im Satz als Lücke, das Lückenwort steht eingesetzt da; findet die App die Wendung nicht sicher, gibt es keinen Satz (`js/core/question.js`, `findSpan` in `match.js`).
+- Kartenprüfung `js/core/consistency.js` (Fehler und Befunde), eingebaut in Formular und Import; Werkzeug „Karten prüfen“ und Filter „Mit Befund“ in der Sammlung.
+- Tests: `tests/exercise-leaks.test.mjs` rendert die Frage jeder Übung für alle Beispielkarten und Muster-Karten, beide Varianten, und prüft, dass das Ziel nie in der Frage steht; `tests/consistency.test.mjs` die Regeln.
+- Dabei in den Beispielkarten gefunden und behoben: x10 (Wendung „el boletín de notas“, Satz „boletines con las notas“), x06 und x09 (die Erklärung enthielt eine der richtigen Lösungen, „fijar“ und „aplicar“).
+
 ## Offene Punkte
 
 - Der Nutzer lässt die Beispielkarten vor der Nutzung prüfen.

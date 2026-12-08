@@ -46,7 +46,7 @@ export function collect(host) {
 }
 
 // Zeichnet das Formular in host. id: Karte bearbeiten; null: neue eigene Karte im Bereich startArea.
-// done(saved, id) wird nach Speichern oder Wiederherstellen (true) oder Abbrechen (false) gerufen.
+// done(saved, id, findings) wird nach Speichern oder Wiederherstellen (true) oder Abbrechen (false) gerufen.
 export function openEditor(host, app, id, done, startArea) {
   const isNew = id === null;
   const card = isNew ? { id: "", area: startArea in AREAS ? startArea : "allgemein" } : app.cards().find((c) => c.id === id);
@@ -125,7 +125,7 @@ export function openEditor(host, app, id, done, startArea) {
     }
     app.save();
     app.invalidatePlan();
-    done(true, r.id);
+    done(true, r.id, r.findings);
   });
   host.querySelector("#editCancel").addEventListener("click", () => done(false));
   const rb = host.querySelector("#editRestore");

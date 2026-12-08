@@ -9,7 +9,7 @@ export const PAGE = 50;
 
 export const STAT_OPTS = [
   ["Lernstand", [["all", "Alle Lernstände"], ["new", "Neu"], ["developing", "In Arbeit"], ["problem", "Problematisch"], ["mastered", "Gemeistert"], ["due", "Heute fällig"]]],
-  ["Karten", [["edited", "Bearbeitet"], ["own", "Eigene Karten"], ["example", "Beispielkarten"]]]
+  ["Karten", [["edited", "Bearbeitet"], ["own", "Eigene Karten"], ["example", "Beispielkarten"], ["check", "Mit Befund (Karte prüfen)"]]]
 ];
 const STATS = STAT_OPTS.flatMap(([, items]) => items.map(([v]) => v));
 
@@ -34,7 +34,7 @@ export const isUnsure = (card) => !!card.unsure || (card.variants || []).some((v
 export const hasVulgar = (card) => (card.variants || []).some((v) => v.vulgar);
 
 // f: { q, area, cat, stat, region, level }.
-// ctx: { state, day, levels }. state.progress und state.examples.progress liefern den Fortschritt.
+// ctx: { state, day, levels, check(card) → Liste der Befunde }. state.progress und state.examples.progress liefern den Fortschritt.
 export function matches(card, f, ctx) {
   const q = stripAccents(norm(f.q || ""));
   if (q) {
@@ -57,6 +57,7 @@ export function matches(card, f, ctx) {
   if (s === "edited") return isEdited(ctx.state, card.id);
   if (s === "own") return /^u\d+$/.test(card.id);
   if (s === "example") return isExample(card);
+  if (s === "check") return !!ctx.check && ctx.check(card).length > 0;
   const p = peekProgress(ctx.state, card.id);
   if (s === "due") return !!(p && p.seen && p.due <= ctx.day);
   return categoryOf(p) === s;

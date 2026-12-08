@@ -80,6 +80,17 @@ Optional: `prompt` (spanische Erklärung), `wrong` (genau 3), `plain`, `reg`, `r
 - Wiederherstellen ersetzt den ganzen Stand, legt den alten unter `tesoro-de-palabras-v1-vorher` zur Seite und braucht eine Zwei-Tipp-Bestätigung.
 - Auf Wunsch kann Claude Code eigene Karten und Korrekturen aus einer Sicherung fest in `data/cards.json` übernehmen (IDs bleiben, danach `sw.js` hochzählen, Tests laufen lassen). Das passiert nur auf Anweisung.
 
+## Was gefragt wird, steht nie in der Frage
+
+Jede Übung fragt nach genau einem Ziel, und das Ziel darf in der Frage nicht stehen (`js/core/question.js`, `tests/exercise-leaks.test.mjs`):
+
+- **Lückenwort** (Lückentext, Auswahl, Fehlersuche, Texte): Der Satz hat die Lücke, die Wendung darf sichtbar sein. Bei Subjuntivo ist das Lückenwort das Verb, der Auslöser steht im Satz.
+- **Wendung** (Bedeutung Deutsch → Spanisch, Karteikarten-Vorderseite, Übersetzen): Die ganze Wendung fehlt im Satz als Lücke (`termMasked`), das Lückenwort steht eingesetzt da. Findet die App die Wendung im Satz nicht sicher, zeigt sie **keinen** Satz.
+- **Bedeutung** (Spanisch → Deutsch): Wendung und vollständiger Satz stehen da.
+- Die spanische Erklärung (`prompt`) steht in jeder Frage und darf keine Lösung enthalten.
+
+Die Kartenprüfung `js/core/consistency.js` meldet, wo eine Karte dagegen verstößt: **Fehler** (sicher falsch, Speichern und Import lehnen die Karte ab: Auslöser nicht im Satz, Erklärung verrät die Lösung) und **Befunde** (verdächtig, die Karte wird übernommen und markiert: Wendung nicht im Satz, Lücke nicht in der Wendung, bei Subjuntivo Wendung ≠ Auslöser oder Lücke im Auslöser, Variante passt nicht zum Satz). Die Sammlung hat dafür das Werkzeug „Karten prüfen“ und den Filter „Mit Befund“. Eine Wendung mit wählbarem Zusatz schreibt man in Klammern (`el boletín (de notas)`), die Klammer zählt beim Vergleich nicht. Neue Regeln der Kartenprüfung gehören auch in den Prompt `cardPrompt`.
+
 ## Korrekturen an Karten
 
 - Die App kann jede Karte außer den Beispielkarten bearbeiten (Stift-Symbol). Änderungen an Karten aus `data/cards.json` liegen als Korrektur pro Karten-ID in `fixes` im Gerätespeicher (nur die geänderten Felder, dazu `level`; `""` oder eine leere Liste entfernt das Feld der Datei). Die Datei selbst bleibt unverändert, ID und Lernstand bleiben erhalten. Eigene Karten (`u…`) werden direkt geändert; neue Karten bekommen die nächste freie ID `u01`, `u02` …, gelöschte IDs werden nie wiederverwendet.

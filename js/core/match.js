@@ -104,7 +104,8 @@ export function variantsOf(card) {
 }
 
 // Die Wörter von w müssen in dieser Reihenfolge vorkommen, höchstens 4 Wörter dazwischen.
-function matchWords(tk, w) {
+// Ergebnis: { from, to } (Indizes der Wörter in tk) oder null.
+function matchWordsAt(tk, w) {
   for (let i = 0; i < tk.length; i++) {
     if (!formMatches(w[0], tk[i])) continue;
     let pos = i;
@@ -117,9 +118,35 @@ function matchWords(tk, w) {
       if (found < 0) { ok = false; break; }
       pos = found;
     }
-    if (ok) return true;
+    if (ok) return { from: i, to: pos };
   }
-  return false;
+  return null;
+}
+const matchWords = (tk, w) => !!matchWordsAt(tk, w);
+
+// Wörter eines Textes mit ihrer Stelle im Text: [{ t: Vergleichsform, start, end }]. Gleiche Vergleichsform wie tokens().
+export function tokenSpans(text) {
+  const out = [];
+  for (const m of String(text).matchAll(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g)) {
+    const t = stripAccents(m[0].toLowerCase());
+    out.push({ t: /(ar|er|ir)se$/.test(t) ? t.slice(0, -2) : t, start: m.index, end: m.index + m[0].length });
+  }
+  return out;
+}
+
+// Wo steht die Wendung im Text? { start, end } (Zeichenstellen) oder null. Gesucht werden alle Schreibweisen der Karte
+// (Hauptform, alt, Varianten) und der Auslöser. Eingeschobene Wörter gehören zur Stelle.
+export function findSpan(text, card) {
+  const tk = tokenSpans(text);
+  if (!tk.length) return null;
+  const words = tk.map((x) => x.t);
+  for (const v of [...variantsOf(card), card.trigger].filter(Boolean)) {
+    const w = key(String(v).replace(/-/g, " ")).split(" ").filter(Boolean);
+    if (!w.length) continue;
+    const r = matchWordsAt(words, w);
+    if (r) return { start: tk[r.from].start, end: tk[r.to].end, variant: v };
+  }
+  return null;
 }
 
 // Ausdrückliche Markierung der Fundstelle: [[id:Text]]. Sie hat Vorrang vor dem automatischen Erkennen.

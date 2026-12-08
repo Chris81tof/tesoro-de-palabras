@@ -11,6 +11,7 @@ import { exportData, backupName, parseBackup, markBackup, daysSinceBackup, descr
 import { cardPrompt, parseCards, summarizeImport, fixPrompt } from "../core/import.js";
 import { viewOf, regionLabel } from "../core/variants.js";
 import { openEditor } from "./editor.js";
+import { problemsOf } from "../core/consistency.js";
 import { ART } from "../core/art.js";
 import { isEditable } from "../core/edit.js";
 import { PAGE, STAT_OPTS, filterCards, categoriesOf, statusLabel, nextShown, restCount, toggleOne, toggleIn, regionOptions, levelOptions, levelOf, isEdited } from "../core/library.js";
@@ -19,7 +20,7 @@ import { PAGE, STAT_OPTS, filterCards, categoriesOf, statusLabel, nextShown, res
 // Sicherung: eingelesene Datei wartet auf die Bestätigung
 const bk = { pending: null, warnings: [], text: "", error: "" };
 const imp = { area: "", cat: "", topic: "", count: 10, terms: "", paste: "", errors: [], lines: [], kind: "" };
-const ui = { editing: undefined, scrollY: 0, q: "", cat: "all", stat: "all", region: "all", level: "all", shown: PAGE, tool: "", expanded: "", selecting: false, picked: new Set(), areaFilter: "all" };
+const ui = { checked: false, editing: undefined, scrollY: 0, q: "", cat: "all", stat: "all", region: "all", level: "all", shown: PAGE, tool: "", expanded: "", selecting: false, picked: new Set(), areaFilter: "all" };
 let flash = {};
 let io = null;
 
@@ -35,7 +36,7 @@ const areaOf = (app) => (app.state.prefs.area === GESAMT ? ui.areaFilter : app.s
 
 function matched(app) {
   const area = areaOf(app);
-  return filterCards(app.cards(), { ...ui, area: area === "all" ? GESAMT : area }, { state: app.state, day: today(), levels: app.levels });
+  return filterCards(app.cards(), { ...ui, area: area === "all" ? GESAMT : area }, { state: app.state, day: today(), levels: app.levels, check: problemsOf });
 }
 
 function removeCards(app, ids) {
@@ -88,6 +89,7 @@ function detailHtml(app, c, day) {
     (p && p.hinted ? `<p>Mit Hinweis gelöst: ${p.hinted} Mal</p>` : "") +
     (c.hint ? `<p>Eigener Hinweis: ${esc(c.hint)}</p>` : "") +
     (p && p.seen ? `<p>Nächste Wiederholung: ${p.due <= day ? "heute fällig" : "in " + (p.due - day) + " Tagen"}</p>` : "") +
+    (() => { const pr = isExample(c) ? [] : problemsOf(c); return pr.length ? `<div class="warnbox">${icon("warn")}<span><strong>Befund:</strong> ${pr.map(esc).join(" ")}</span></div>` : ""; })() +
     `<p class="hint">ID ${esc(c.id)}</p>` +
     (isExample(c) ? '<p class="hint">Beispielkarten kannst du nicht bearbeiten und entfernst sie in den Einstellungen. Lege dafür eine eigene Karte an.</p>'
       : `<div class="acts"><button type="button" data-edit="${esc(c.id)}">${icon("edit")} Bearbeiten</button><button type="button" data-del="${esc(c.id)}" aria-label="${esc(c.term)} entfernen">Entfernen</button></div>`);
@@ -103,6 +105,24 @@ const msg = (id) => {
   const f = flash[id];
   return `<p class="msg${f ? " " + f[1] : ""}" id="${id}" role="status">${f ? esc(f[0]) : ""}</p>`;
 };
+
+const inScopeCards = (app) => (app.state.prefs.area === GESAMT ? app.cards() : app.areaCards()).filter((c) => !isExample(c));
+
+// Werkzeug „Karten prüfen“: Stimmt jede Karte in sich (gefragtes Ziel, Satz, Auslöser, Erklärung)?
+function checkBody(app, cards) {
+  let h = '<p class="hint">Prüft jede Karte darauf, ob die Frage zur Karte passt: steht die Wendung im Satz, liegt die Lücke in ihr, steht bei Subjuntivo der Auslöser im Satz, und verrät die Erklärung die Lösung? Beispielkarten werden nicht geprüft.</p>' +
+    `<div class="btnrow"><button type="button" class="primary" id="ckRun">${ui.checked ? "Noch einmal prüfen" : "Alle Karten prüfen"}</button></div>`;
+  if (!ui.checked) return h;
+  const bad = cards.map((c) => ({ c, p: problemsOf(c) })).filter((x) => x.p.length);
+  h += `<p class="${bad.length ? "msg err" : "msg ok"}" role="status">${cards.length} Karten geprüft: ${bad.length ? bad.length + " mit Befund." : "alle stimmig."}</p>`;
+  if (bad.length) {
+    h += '<ul class="list">' + bad.slice(0, 30).map(({ c, p }) => `<li><div class="meta"><strong>${esc(c.term)}</strong><span>${p.map(esc).join(" ")}</span></div>` +
+      (/^u\d+$/.test(c.id) ? `<div class="acts"><button type="button" class="small" data-fix="${esc(c.id)}">Bearbeiten</button></div>` : "") + "</li>").join("") + "</ul>" +
+      (bad.length > 30 ? `<p class="hint">Es werden die ersten 30 gezeigt.</p>` : "") +
+      '<div class="btnrow"><button type="button" id="ckShow">Nur diese Karten in der Liste zeigen</button></div>';
+  }
+  return h;
+}
 
 const dateDe = (ms) => new Date(ms).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
 
@@ -159,8 +179,12 @@ export function render(root, app) {
   // Bearbeiten und Anlegen ersetzen die Seite, danach geht es zurück zur Liste
   if (ui.editing !== undefined) {
     const target = ui.editing;
-    openEditor(root, app, target, (saved, id) => {
-      if (saved) { flash.addMsg = [target === null ? "Karte angelegt." : "Karte gespeichert.", "ok"]; if (id) { ui.expanded = id; ui.q = ""; } }
+    openEditor(root, app, target, (saved, id, findings) => {
+      if (saved) {
+        const f = findings && findings.length ? ` Zur Prüfung: ${findings.join(" ")}` : "";
+        flash.addMsg = [(target === null ? "Karte angelegt." : "Karte gespeichert.") + f, f ? "err" : "ok"];
+        if (id) { ui.expanded = id; ui.q = ""; }
+      }
       ui.editing = undefined;
       rerender();
       window.scrollTo(0, ui.scrollY || 0);
@@ -179,6 +203,7 @@ export function render(root, app) {
   h += '<div class="tools">' +
     tool("add", "Eigene Karte anlegen", '<p class="hint">Eine eigene Wendung mit Satz, Lösung und Hilfen anlegen, in „Allgemein“ oder „Schulgespräche“. Das Formular prüft alles wie der Import.</p><button type="button" class="primary" id="addBtn">Neue Karte anlegen</button>' + msg("addMsg")) +
     tool("claude", "Neue Karten von Claude", importBody(app, gesamt)) +
+    tool("check", "Karten prüfen", checkBody(app, inScopeCards(app))) +
     tool("backup", "Sichern und Wiederherstellen", backupBody(app)) +
     tool("reset", "Zurücksetzen", '<p class="hint">Setzt den Lernstand aller Karten (auch der Beispielkarten) zurück. Karten, eigene Karten und Einstellungen bleiben.</p>' +
       '<button type="button" id="rsBtn">Lernstand zurücksetzen</button>' + msg("rsMsg") +
@@ -220,6 +245,10 @@ export function render(root, app) {
       t.querySelector(".toolbody").hidden = !open;
     });
   }));
+  // Karten prüfen
+  root.querySelector("#ckRun").addEventListener("click", () => { ui.checked = true; ui.tool = "check"; rerender(); });
+  root.querySelector("#ckShow")?.addEventListener("click", () => { ui.stat = "check"; ui.shown = PAGE; ui.tool = ""; rerender(); });
+  root.querySelectorAll("[data-fix]").forEach((b) => b.addEventListener("click", () => { ui.scrollY = window.scrollY; ui.editing = b.dataset.fix; rerender(); }));
   // Sicherung
   const done = (text) => { markBackup(state); app.save(); flash.bkMsg = [text, "ok"]; rerender(); };
   const dump = () => JSON.stringify(exportData(state), null, 1);

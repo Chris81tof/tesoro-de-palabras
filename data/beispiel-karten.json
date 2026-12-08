@@ -57,7 +57,7 @@
   {
     "id": "x06", "example": true, "area": "schule", "topic": "Elternsprechtag", "cat": "Kollokation", "level": "B2",
     "term": "concertar una cita", "de": "einen Termin vereinbaren",
-    "prompt": "fijar con otra persona el día y la hora de una reunión",
+    "prompt": "establecer con otra persona el día y la hora de una reunión",
     "sentence": "Le propongo ____ una cita para hablar del rendimiento de su hijo.", "answer": "concertar|fijar|acordar|programar|agendar",
     "wrong": ["tomar", "llevar", "entregar"], "plain": "Le propongo hablar del rendimiento de su hijo en otra reunión.", "reg": "f",
     "variants": [
@@ -89,19 +89,19 @@
   {
     "id": "x09", "example": true, "area": "schule", "topic": "Ordnungsmaßnahmen", "cat": "Kollokation", "level": "C1",
     "term": "imponer una sanción", "de": "eine Sanktion verhängen",
-    "prompt": "aplicar oficialmente un castigo a alguien",
+    "prompt": "decidir oficialmente un castigo para alguien",
     "sentence": "La dirección del colegio decidió ____ una sanción al alumno por la pelea.", "answer": "imponer|aplicar|poner",
     "wrong": ["colocar", "hacer", "tener"], "plain": "La dirección del colegio decidió castigar al alumno por la pelea.", "reg": "f",
     "note": "BEISPIEL. Amtssprache. „imponer“ ist am formellsten, „poner una sanción“ ist üblich im Alltag. Man „impone“ auch multas und normas."
   },
   {
     "id": "x10", "example": true, "area": "schule", "topic": "Elterngespräch", "cat": "Sonstiges", "level": "B2",
-    "term": "el boletín de notas", "region": "es", "unsure": true, "de": "das Zeugnis, der Notenbericht",
+    "term": "el boletín (de notas)", "region": "es", "unsure": true, "de": "das Zeugnis, der Notenbericht",
     "prompt": "documento escolar que recoge las notas de un periodo",
     "sentence": "Hoy se entregan los ____ con las notas del trimestre.", "answer": "boletines|boletas",
     "wrong": ["boletos", "billetes", "libretos"], "plain": "Hoy los alumnos reciben sus notas del trimestre.", "reg": "n",
     "variants": [
-      { "region": "mx", "term": "la boleta de calificaciones", "answer": "boletas", "example": "Mañana se entrega la boleta de calificaciones.", "unsure": true },
+      { "region": "mx", "term": "la boleta (de calificaciones)", "answer": "boletas", "example": "Mañana se entrega la boleta de calificaciones.", "unsure": true },
       { "region": "ar", "term": "el boletín", "answer": "boletines", "example": "Los boletines llegan a casa en julio.", "unsure": true }
     ],
     "note": "BEISPIEL. Die regionalen Bezeichnungen sind mit ? markiert und sollten geprüft werden."

@@ -5,6 +5,7 @@
 import { cardErrors, AREAS, XREF_LANGS } from "./cards.js";
 import { cleanFix, nextCustomId, isExample } from "./state.js";
 import { key } from "./match.js";
+import { consistency } from "./consistency.js";
 import { levelOf, isEdited } from "./library.js";
 
 export { isEdited };
@@ -79,7 +80,10 @@ export function checkEdit(card, form, others = []) {
   const name = (m) => m.replace(/^„[^“]*“: /, "").replace(/^Karte: /, "");
   errors.push(...cardErrors(next).map(name));
   if (next.term && others.some((o) => o.id !== card.id && o.area === next.area && key(o.term, true) === key(next.term, true))) errors.push(`„${next.term}“ gibt es in diesem Bereich schon als andere Karte.`);
-  return { card: next, errors: [...new Set(errors)] };
+  // Stimmt die Karte in sich? Sichere Fehler verhindern das Speichern, Befunde werden nur gemeldet.
+  const c = consistency(next);
+  errors.push(...c.errors);
+  return { card: next, errors: [...new Set(errors)], findings: c.findings };
 }
 
 const same = (a, b) => JSON.stringify(a, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : 1))) : v)) ===
@@ -104,30 +108,30 @@ export function saveEdit(state, base, levels, cardsNow, id, form) {
   const card = cardsNow.find((c) => c.id === id);
   if (!card) return { errors: ["Diese Karte gibt es nicht mehr."] };
   if (!isEditable(card)) return { errors: ["Beispielkarten lassen sich nicht bearbeiten. Lege eine eigene Karte an."] };
-  const { card: next, errors } = checkEdit(card, { ...form, area: card.area }, cardsNow);
+  const { card: next, errors, findings } = checkEdit(card, { ...form, area: card.area }, cardsNow);
   if (errors.length) return { errors };
   if (isCustom(id)) {
     const i = state.custom.findIndex((c) => c.id === id);
     if (i < 0) return { errors: ["Diese Karte gibt es nicht mehr."] };
     state.custom[i] = next;
-    return { ok: true, id };
+    return { ok: true, id, findings };
   }
   const orig = base.find((c) => c.id === id);
   if (!orig) return { errors: ["Diese Karte gibt es nicht mehr."] };
   const fix = diffFix(orig, (levels && levels[id]) || orig.level || "", next);
   if (!state.fixes) state.fixes = {};
   if (fix) state.fixes[id] = fix; else delete state.fixes[id];
-  return { ok: true, id };
+  return { ok: true, id, findings };
 }
 
 // Legt eine eigene Karte an (ID u01, u02 …, nie wiederverwendet).
 export function createCard(state, base, cardsNow, form) {
   if (!(form.area in AREAS)) return { errors: ["Bitte einen Bereich wählen."] };
   const id = nextCustomId(base, state);
-  const { card, errors } = checkEdit({ id, area: form.area }, form, cardsNow);
+  const { card, errors, findings } = checkEdit({ id, area: form.area }, form, cardsNow);
   if (errors.length) return { errors };
   state.custom.push(card);
-  return { ok: true, id };
+  return { ok: true, id, findings };
 }
 
 // Verwirft die Korrektur einer Startkarte.

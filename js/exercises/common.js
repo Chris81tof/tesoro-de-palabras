@@ -5,12 +5,19 @@ import { icon } from "../core/icons.js";
 import { REG, REGION } from "../core/cards.js";
 import { viewOf, regionLabel } from "../core/variants.js";
 import { revealMode, isSubjuntivo } from "../core/subjuntivo.js";
+import { termMasked } from "../core/question.js";
 import { hintLine, MAX_HINT } from "../core/hints.js";
 
 export function sentenceHtml(s, fill) {
   const out = esc(s);
   if (fill) return out.replace(/____/g, "<mark>" + esc(fill) + "</mark>");
   return out.replace(/____/g, '<span class="blank" role="img" aria-label="Lücke"></span>');
+}
+
+// Satz, in dem die Wendung fehlt (m aus core/question.js termMasked). reveal: die Wendung steht markiert da.
+export function maskedSentenceHtml(m, reveal = false) {
+  const mid = reveal ? `<mark>${esc(m.term)}</mark>` : '<span class="blank" role="img" aria-label="Lücke"></span>';
+  return `${esc(m.before)}${mid}${esc(m.after)}`;
 }
 
 export function progressHtml(s) {
@@ -29,12 +36,16 @@ export function cueParas(c) {
 export const unsureTag = () => '<span class="unsure" title="unsicher">? unsicher</span>';
 
 // Was nach der Antwort zur Karte gehört: Wendung, Variante, Auslöser und Modus, Notiz, Register und Region
-export function refHtml(c, prefs, { sentence = true, warn = true } = {}) {
+// mark: "term" markiert im Satz die Wendung (wenn die Übung nach ihr fragt), sonst das Lückenwort
+export function refHtml(c, prefs, { sentence = true, warn = true, mark = "gap" } = {}) {
   const v = viewOf(c, prefs);
   const reg = [REG[c.reg]].filter(Boolean).join(" · ");
   let h = `<p class="term small">${esc(c.term)}</p>`;
   if (v.shown.term !== c.term) h += `<p class="also">In deiner Variante: <b>${esc(v.shown.term)}</b>${v.shown.unsure ? " " + unsureTag() : ""}</p>`;
-  if (sentence && c.sentence) h += `<p class="sentence">${sentenceHtml(c.sentence, v.shown.answers[0])}</p>`;
+  if (sentence && c.sentence) {
+    const m = mark === "term" ? termMasked(c, prefs) : null;
+    h += `<p class="sentence">${m ? maskedSentenceHtml(m, true) : sentenceHtml(c.sentence, v.shown.answers[0])}</p>`;
+  }
   if (isSubjuntivo(c)) h += `<p class="also">Auslöser: <b>${esc(c.trigger)}</b> · Modus: <b>${esc(revealMode(c))}</b></p>`;
   if (v.others.length) {
     h += '<p class="also">Auch: ' + v.others.map((o) =>

@@ -112,6 +112,8 @@ export function parseCards(raw, existing, takenIds, area) {
       const dup = pool.find((o) => o.area === target && key(o.term, true) === key(r.card.term || "", true));
       if (!messages.length && dup) { skipped.push(r.card.term); return; }
       if (!messages.length) {
+        // Befunde (verdächtig, aber nicht sicher falsch): die Karte wird übernommen, der Hinweis steht in der Meldung
+        r.findings.forEach((fd) => warnings.push(`${name}: ${fd}`));
         const card = { ...r.card, id: newId() };
         cards.push(card);
         pool.push(card);
@@ -138,7 +140,7 @@ export function summarizeImport(r) {
 
 const example = (area, variant) => JSON.stringify(area === "schule"
   ? { cat: "Subjuntivo-Auslöser", topic: "Fehlzeiten", term: "pedir que", de: "bitten, dass", prompt: "rogar a alguien que haga algo", sentence: "Le pido que ____ (justificar) las ausencias por escrito.", answer: "justifique", wrong: ["justifica", "justificar", "justificó"], plain: "Necesito un justificante escrito de las ausencias.", reg: "f", trigger: "pedir que", mode: "subj", note: "Bitten und Auffordern löst den Subjuntivo aus.", level: "B2" }
-  : { cat: "Feste Wendung", term: "coger el autobús", de: "den Bus nehmen", prompt: "usar el autobús como medio de transporte", sentence: "Para ir al trabajo suelo ____ el autobús de las ocho.", answer: "coger|tomar", wrong: ["llevar", "poner", "subir"], plain: "Voy al trabajo en el transporte público de las ocho.", reg: "n", region: "es", variants: [{ region: "mx", term: "tomar el camión", answer: "tomar", example: "Tomo el camión de las ocho." }, { region: "mx", term: "coger el autobús", answer: "coger", vulgar: true }], note: "„coger“ ist in Mexiko vulgär.", level: "A2" });
+  : { cat: "Feste Wendung", term: "coger el autobús", de: "den Bus nehmen", prompt: "usar el autobús como medio de transporte", sentence: "Para ir al trabajo suelo ____ el autobús de las ocho.", answer: "coger|tomar", wrong: ["llevar", "poner", "subir"], plain: "Voy al trabajo en el transporte público de las ocho.", reg: "n", region: "es", variants: [{ region: "latam", term: "tomar el autobús", answer: "tomar", example: "Todos los días tomo el autobús." }, { region: "mx", term: "tomar el camión", answer: "tomar", example: "Tomo el camión de las ocho." }, { region: "mx", term: "coger el autobús", answer: "coger", vulgar: true }], note: "„coger“ ist in Mexiko vulgär.", level: "A2" });
 
 // Der Prompt für neue Karten. opts: { area, terms (eigene Wendungen), cat, topic, count }, existing: vorhandene Karten, prefs: Einstellungen.
 export function cardPrompt({ area, terms = [], cat = "", topic = "", count = 10 }, existing, prefs) {
@@ -163,6 +165,7 @@ export function cardPrompt({ area, terms = [], cat = "", topic = "", count = 10 
     "- prompt: kurze Erklärung auf Spanisch (optional)\n" +
     "- sentence: ein natürlicher Beispielsatz mit genau einer Lücke ____ an der Stelle des Wortes, das gelernt werden soll (meist das Verb in der passenden Form); der Rest der Wendung bleibt stehen. Bei Subjuntivo-Karten fällt die Lücke auf das konjugierte Verb, und der Infinitiv steht in Klammern direkt dahinter, z. B. \"Es posible que ____ (venir) mañana.\"\n" +
     "- answer: das Wort für die Lücke; mehrere richtige Lösungen mit | trennen (auch Varianten und beide Modi)\n" +
+    "- Gefragt wird je nach Übung nach dem Lückenwort oder nach der Wendung. Darum muss die Wendung (term) im Satz stehen, ihr Lückenwort liegt in ihr (bei Subjuntivo: das Verb liegt hinter dem Auslöser, und der Auslöser steht im Satz). Die spanische Erklärung (prompt) darf keine der Lösungen enthalten. Der Beispielsatz muss zu jeder Fassung passen: Setzt man die Lösung einer Variante ein, muss im Satz eine Fassung der Wendung stehen (sonst die Variante weglassen).\n" +
     "- wrong: genau drei falsche, aber plausible Optionen für die Lücke (typische Lernerfehler). Nie eine gültige Lösung oder Variante! Bei Subjuntivo nur wirklich falsche Formen.\n" +
     "- plain: derselbe Satz schlicht formuliert, OHNE die Wendung, ohne den Auslöser und ohne die Lösung\n" +
     `- reg: Register, ${Object.entries(REG).map(([k, v]) => `"${k}" (${v})`).join(", ")}. „f“ gilt auch für höflich und Amtssprache.\n` +

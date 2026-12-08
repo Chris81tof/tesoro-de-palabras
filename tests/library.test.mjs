@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  PAGE, matches, filterCards, categoriesOf, statusLabel, nextShown, restCount, toggleOne, toggleIn, regionOptions, levelOptions, levelOf,
+  PAGE, STAT_OPTS, matches, filterCards, categoriesOf, statusLabel, nextShown, restCount, toggleOne, toggleIn, regionOptions, levelOptions, levelOf,
   regionsOfCard, isUnsure, hasVulgar, isEdited
 } from "../js/core/library.js";
 import { createState, allCards, progressOf } from "../js/core/state.js";
@@ -82,6 +82,14 @@ test("Bearbeitet, eigene Karten, Beispielkarten", () => {
   assert.deepEqual(filterCards(cards, { stat: "own" }, ctx(s)).map((c) => c.id), ["u01"]);
   assert.equal(filterCards(cards, { stat: "example" }, ctx(s)).length, 10);
   assert.ok(isEdited(s, "x03") && !isEdited(s, "x01"));
+});
+test("Filter „Mit Befund“: nur Karten, bei denen die Stimmigkeitsprüfung etwas meldet", () => {
+  const cards = [{ id: "u01", area: "allgemein", cat: "Kollokation", term: "tomar una decisión", sentence: "Es muy ____ tomar una decisión.", answer: "importante" },
+    { id: "u02", area: "allgemein", cat: "Kollokation", term: "tomar una decisión", sentence: "Hay que ____ una decisión.", answer: "tomar" }];
+  const check = (c) => (c.id === "u01" ? ["Befund"] : []);
+  assert.deepEqual(filterCards(cards, { stat: "check" }, { ...ctx(), check }).map((c) => c.id), ["u01"]);
+  assert.deepEqual(filterCards(cards, { stat: "check" }, ctx()).map((c) => c.id), [], "ohne Prüffunktion keine Treffer");
+  assert.ok(STAT_OPTS.flatMap(([, i]) => i).some(([v]) => v === "check"));
 });
 test("mehrere Filter zusammen", () => {
   assert.deepEqual(ids({ area: "schule", region: "variants" }), ["x06", "x10"]);
