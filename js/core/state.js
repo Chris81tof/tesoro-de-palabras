@@ -1,5 +1,6 @@
 // Lernstand (Format 1): Fortschritt je Karten-ID, eigene Karten, Korrekturen, gelöschte IDs, importierte Texte,
 // Entwürfe, Beispielkarten-Stand und Einstellungen. Die Karten aus data/ stehen nicht darin.
+import { cleanSyn } from "./syn.js";
 import { newProgress } from "./srs.js";
 import { AREAS, LEVELS } from "./cards.js";
 
@@ -40,7 +41,7 @@ export function cleanProgress(p) {
 
 // Korrektur einer Karte aus data/cards.json: nur die geänderten Felder. null, wenn nichts Gültiges darin steht.
 const FIX_TEXT = ["cat", "term", "de", "prompt", "sentence", "answer", "plain", "note", "reg", "region", "hint", "trigger", "mode", "topic"];
-export const FIX_FIELDS = [...FIX_TEXT, "alt", "wrong", "variants", "xref", "unsure", "level"];
+export const FIX_FIELDS = [...FIX_TEXT, "alt", "wrong", "variants", "xref", "unsure", "level", "syn"];
 export function cleanFix(f) {
   if (!isObj(f)) return null;
   const out = {};
@@ -48,6 +49,8 @@ export function cleanFix(f) {
   for (const k of ["alt", "wrong"]) if (Array.isArray(f[k])) out[k] = f[k].filter((a) => typeof a === "string" && a.trim());
   if (Array.isArray(f.variants)) out.variants = f.variants.filter((v) => isObj(v) && v.region && v.term);
   if (isObj(f.xref)) out.xref = Object.fromEntries(Object.entries(f.xref).filter(([, v]) => typeof v === "string" && v.trim()));
+  // [] bleibt erhalten: es heißt „keine Synonyme“ trotz Eintrag in der Kartendatei
+  if (Array.isArray(f.syn)) out.syn = cleanSyn(f.syn);
   if (typeof f.unsure === "boolean") out.unsure = f.unsure;
   if (typeof f.level === "string") out.level = normLevel(f.level); // "" = keine Einschätzung
   return Object.keys(out).length ? out : null;
@@ -57,7 +60,7 @@ export function normalize(raw) {
   const s = createState();
   if (!isObj(raw)) return s;
   if (isObj(raw.progress)) for (const [id, p] of Object.entries(raw.progress)) if (SAFE(id)) s.progress[id] = cleanProgress(p);
-  if (Array.isArray(raw.custom)) s.custom = raw.custom.filter((c) => isObj(c) && c.id && c.term && c.area in AREAS);
+  if (Array.isArray(raw.custom)) s.custom = raw.custom.filter((c) => isObj(c) && c.id && c.term && c.area in AREAS).map(({ syn, ...c }) => (cleanSyn(syn).length ? { ...c, syn: cleanSyn(syn) } : c));
   if (isObj(raw.fixes)) {
     for (const [id, f] of Object.entries(raw.fixes)) {
       if (!SAFE(id)) continue;

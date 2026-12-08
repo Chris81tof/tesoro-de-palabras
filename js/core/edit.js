@@ -2,6 +2,7 @@
 // Karten aus data/cards.json bleiben unverändert; ihre Korrektur steht pro ID in state.fixes (nur geänderte Felder).
 // Eigene Karten (u01 …) werden direkt geändert. ID und Lernstand bleiben immer erhalten.
 // Beispielkarten (x01 …) lassen sich nicht bearbeiten.
+import { synToText, parseSynText } from "./syn.js";
 import { cardErrors, AREAS, XREF_LANGS } from "./cards.js";
 import { cleanFix, nextCustomId, isExample } from "./state.js";
 import { key } from "./match.js";
@@ -28,7 +29,7 @@ export function formValues(levels, state, card) {
     reg: card.reg || "", region: card.region || "", unsure: !!card.unsure,
     variants: (card.variants || []).map((v) => ({ region: v.region || "", term: v.term || "", answer: v.answer || "", example: v.example || "", unsure: !!v.unsure, vulgar: !!v.vulgar })),
     xref: Object.fromEntries(XREF_LANGS.map((l) => [l, (card.xref && card.xref[l]) || ""])),
-    note: card.note || "", hint: card.hint || "", level: levelOf(card, levels, state)
+    syn: synToText(card.syn), note: card.note || "", hint: card.hint || "", level: levelOf(card, levels, state)
   };
 }
 
@@ -53,6 +54,9 @@ export function buildCard(base, form) {
   opt("mode", str(form.mode));
   opt("level", str(form.level));
   if (form.unsure) c.unsure = true;
+  const syn = parseSynText(form.syn);
+  problems.push(...syn.errors);
+  if (syn.list.length) c.syn = syn.list;
   const alt = lines(form.alt);
   if (alt.length) c.alt = alt;
   const wrong = (Array.isArray(form.wrong) ? form.wrong : lines(form.wrong)).map(str).filter(Boolean);
@@ -96,6 +100,7 @@ export function diffFix(orig, origLevel, next) {
     if ((next[k] || "") !== (orig[k] || "")) fix[k] = next[k] || "";
   }
   for (const k of ["alt", "wrong", "variants"]) if (!same(next[k] || [], orig[k] || [])) fix[k] = next[k] || [];
+  if (!same(next.syn || [], orig.syn || [])) fix.syn = next.syn || [];
   if (!same(next.xref || {}, orig.xref || {})) fix.xref = next.xref || {};
   if (!!next.unsure !== !!orig.unsure) fix.unsure = !!next.unsure;
   if ((next.level || "") !== (origLevel || "")) fix.level = next.level || "";

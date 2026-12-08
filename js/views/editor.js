@@ -72,6 +72,7 @@ export function openEditor(host, app, id, done, startArea) {
       area("prompt", "Erklärung auf Spanisch (optional)", v.prompt) +
       area("sentence", "Beispielsatz mit Lücke ____ (bei Subjuntivo: Infinitiv in Klammern danach, z. B. ____ (venir))", v.sentence) +
       input("answer", "Lösung für die Lücke (mehrere richtige mit | trennen)", v.answer) +
+      area("syn", "Synonyme und Alternativen (eine pro Zeile: Ausdruck | Register | Hinweis; Register f, n, i, c, s oder d; höchstens 5, nur echte)", v.syn) +
       area("note", "Notiz (auf Deutsch)", v.note), true) +
     group("Übungshilfen",
       `<fieldset class="wrongset"><legend>Drei falsche Optionen (alle drei oder keine; nie eine gültige Variante)</legend>${wrong}</fieldset>` +

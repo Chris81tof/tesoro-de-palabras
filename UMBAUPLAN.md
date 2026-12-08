@@ -104,4 +104,4 @@ Auslöser war eine Karte („siempre que“, Subjuntivo) in „Bedeutung Deutsch
 
 ## Nachtrag: Funktionen aus dem Vergleich mit dem englischen Trainer
 Eingebaut und getestet: Zurück/Überspringen in der Übung (`session.js`), Knopf „Zu leicht“ (nicht bei Beispielkarten), „Eigene Karten kopieren“ (JSON, Hinweis auf öffentliches Repository), „Entfernte Startkarten zurückholen“ und „Beispielkarten wieder einblenden“, Bewertungskriterien Sprechen/Schreiben (eigene, keine amtliche Skala), gespeicherter Import-Entwurf, Filter „Bis B1 (zu leicht?)“, Kategorie-Symbole.
-Offen: Synonyme (Entscheidung über die spanische Registerskala nötig).
+Synonyme (Feld `syn`, höchstens 5, Register wie bei der Karte: f, n, i, c, s, d; Anzeige nach der Antwort formal → Slang, im Editor, per Import und über „Synonyme einspielen“) sind ebenfalls eingebaut.

@@ -1,6 +1,6 @@
 // Reiter „Sammlung“: Werkzeuge oben (zugeklappt, immer nur eines offen), angepinnte Suche mit Filtern,
 // schlanke Kartenliste, die in Abschnitten nachlädt. Bearbeiten, Import und Sicherung folgen in Schritt 7 bis 9.
-import { esc, armed, copyText } from "../core/dom.js";
+import { esc, armed, copyText, setMsg } from "../core/dom.js";
 import { cue } from "../core/modes.js";
 import { categoryOf, STATUS, MAX_BOX } from "../core/srs.js";
 import { peekProgress, isExample, GESAMT, removeCards as removeFromState, restoreRemoved, ownCardsJson } from "../core/state.js";
@@ -14,6 +14,7 @@ import { openEditor } from "./editor.js";
 import { problemsOf } from "../core/consistency.js";
 import { ART } from "../core/art.js";
 import { isEditable } from "../core/edit.js";
+import { synList, importSyn } from "../core/syn.js";
 import { PAGE, STAT_OPTS, filterCards, categoriesOf, statusLabel, nextShown, restCount, toggleOne, toggleIn, regionOptions, levelOptions, levelOf, isEdited } from "../core/library.js";
 
 // tool: das offene Werkzeug, expanded: die aufgeklappte Karte, shown: wie viele Karten gezeichnet werden
@@ -66,6 +67,12 @@ function rowHtml(app, c, day) {
 
 const unsure = '<span class="unsure">? unsicher</span>';
 
+// Synonyme als Zeile je Eintrag: „Wort (Register) – Nuance“
+function synDetail(c) {
+  const list = synList(c);
+  return list.length ? "<p>Synonyme, formal → Slang:</p><ul>" + list.map((x) => `<li>${esc(x.t)} (${esc(REG[x.reg] || x.reg)})${x.main ? " · diese Karte" : ""}${x.note ? " – " + esc(x.note) : ""}</li>`).join("") + "</ul>" : "";
+}
+
 function detailHtml(app, c, day) {
   const p = peekProgress(app.state, c.id);
   const l = levelOf(c, app.levels, app.state);
@@ -73,6 +80,7 @@ function detailHtml(app, c, day) {
   const status = STATUS[categoryOf(p)] + (p && p.seen ? ` · Stufe ${p.box} von ${MAX_BOX}` : "");
   return `<p>${esc(AREAS[c.area])} · ${esc(c.cat)}${c.topic ? " · " + esc(c.topic) : ""}${/^u\d+$/.test(c.id) ? " · eigene Karte" : ""} · ${esc(status)}${isEdited(app.state, c.id) ? ' · <span class="edited">bearbeitet</span>' : ""}</p>` +
     (cue(c) ? `<p>${esc(cue(c))}</p>` : "") +
+    synDetail(c) +
     (v.shown.term !== c.term ? `<p>In deiner Variante: <b>${esc(v.shown.term)}</b>${v.shown.unsure ? " " + unsure : ""}</p>` : "") +
     (c.sentence ? `<p>${esc(c.sentence.replace(/____/g, v.shown.answers[0]))}</p>` : "") +
     (c.trigger ? `<p>Auslöser: ${esc(c.trigger)}${c.mode ? " · Modus: " + esc(modeLabel(c)) : ""}</p>` : "") +
@@ -205,6 +213,11 @@ export function render(root, app) {
     tool("add", "Eigene Karte anlegen", '<p class="hint">Eine eigene Wendung mit Satz, Lösung und Hilfen anlegen, in „Allgemein“ oder „Schulgespräche“. Das Formular prüft alles wie der Import.</p><button type="button" class="primary" id="addBtn">Neue Karte anlegen</button>' + msg("addMsg")) +
     tool("claude", "Neue Karten von Claude", importBody(app, gesamt)) +
     tool("check", "Karten prüfen", checkBody(app, inScopeCards(app))) +
+    tool("syn", "Synonyme einspielen",
+      '<p class="hint">Fügt Synonyme zu Karten hinzu, die als JSON vorliegen: <code>{ "u37": [{ "t": "pedir", "reg": "n", "note": "…" }] }</code>. Register f, n, i, c, s oder d. Lernstand und alle anderen Felder bleiben unverändert. Einzelne Synonyme änderst du später im Stift-Editor.</p>' +
+      '<label class="field" for="sFile">Datei wählen</label><input type="file" id="sFile" accept=".json,application/json">' +
+      '<label class="field" for="sPaste">oder Synonyme als JSON einfügen</label><textarea id="sPaste" class="mid" spellcheck="false"></textarea>' +
+      '<div class="btnrow"><button type="button" id="sImport">Synonyme einspielen</button></div>' + msg("sMsg")) +
     tool("backup", "Sichern und Wiederherstellen", backupBody(app)) +
     tool("reset", "Zurücksetzen", '<p class="hint">Setzt den Lernstand aller Karten (auch der Beispielkarten) zurück. Karten, eigene Karten und Einstellungen bleiben.</p>' +
       '<div class="btnrow"><button type="button" id="rsBtn">Lernstand zurücksetzen</button>' +
@@ -252,6 +265,28 @@ export function render(root, app) {
   root.querySelector("#ckShow")?.addEventListener("click", () => { ui.stat = "check"; ui.shown = PAGE; ui.tool = ""; rerender(); });
   root.querySelectorAll("[data-fix]").forEach((b) => b.addEventListener("click", () => { ui.scrollY = window.scrollY; ui.editing = b.dataset.fix; rerender(); }));
   root.querySelector("#ownCopy")?.addEventListener("click", () => copyText(ownCardsJson(state), root.querySelector("#ownMsg")));
+  root.querySelector("#sFile").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    file.text().then(
+      (t) => { root.querySelector("#sPaste").value = t; setMsg(root.querySelector("#sMsg"), "Datei geladen. Tippe auf „Synonyme einspielen“.", "ok"); },
+      () => setMsg(root.querySelector("#sMsg"), "Die Datei ließ sich nicht lesen.", "err")
+    );
+  });
+  root.querySelector("#sImport").addEventListener("click", () => {
+    const raw = root.querySelector("#sPaste").value;
+    if (!raw.trim()) { setMsg(root.querySelector("#sMsg"), "Erst die Synonyme einfügen.", "err"); return; }
+    const { applied, unknown, errors } = importSyn(state, app.base, raw);
+    const parts = [];
+    if (applied.length) parts.push(`Synonyme für ${applied.length} Karten eingespielt.`);
+    if (unknown.length) parts.push(`Diese Karten gibt es nicht: ${unknown.join(", ")}.`);
+    if (errors.length) parts.push("Nicht übernommen: " + errors.join(" "));
+    if (!applied.length) { setMsg(root.querySelector("#sMsg"), parts.join(" ") || "Nichts gefunden.", "err"); return; }
+    app.save();
+    app.invalidatePlan();
+    flash.sMsg = [parts.join(" "), errors.length || unknown.length ? "err" : "ok"];
+    rerender();
+  });
   // Sicherung
   const done = (text) => { markBackup(state); app.save(); flash.bkMsg = [text, "ok"]; rerender(); };
   const dump = () => JSON.stringify(exportData(state), null, 1);

@@ -81,6 +81,14 @@ export function cardErrors(c) {
   if (c.reg !== undefined && !(c.reg in REG)) add("Unbekanntes Register.");
   if (c.region !== undefined && !(c.region in REGION)) add("Unbekannte Region.");
   if (c.level !== undefined && !LEVELS.includes(c.level)) add("Niveau nur A1 bis C2.");
+  if (c.syn !== undefined) {
+    if (!Array.isArray(c.syn) || c.syn.length > 5) add("„syn“ ist eine Liste mit höchstens 5 Einträgen.");
+    else c.syn.forEach((s, i) => {
+      if (!s || !str(s.t)) add(`Synonym ${i + 1}: Der Ausdruck fehlt.`);
+      else if (!(s.reg in REG)) add(`Synonym ${i + 1}: Unbekanntes Register.`);
+      else if (norm(s.t) === norm(c.term || "")) add(`Synonym ${i + 1}: gleicht der Wendung selbst.`);
+    });
+  }
   if (c.unsure !== undefined && typeof c.unsure !== "boolean") add("„unsure“ muss wahr oder falsch sein.");
   if (c.variants !== undefined) {
     if (!Array.isArray(c.variants)) add("„variants“ muss eine Liste sein.");

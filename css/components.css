@@ -203,3 +203,11 @@ input[type=range] { width: 100%; min-height: var(--tap); }
 .navrow button.primary { margin-left: auto; }
 .easyrow { margin: 18px 0 4px; text-align: center; }
 .easyrow button { min-height: var(--tap); font-size: .85rem; border-style: dashed; }
+
+/* Synonyme: Abstufung vom förmlichen bis zum Slang, das Register steht immer als Text da */
+.syn { margin: .75rem 0; }
+.synhead { font-size: .9rem; color: var(--ink-2); margin: 0 0 .25rem; }
+.syn ul { list-style: none; margin: 0; padding: 0; }
+.syn li { padding: .3rem 0; border-top: 1px solid var(--line, currentColor); overflow-wrap: anywhere; }
+.syn li.main .sw { font-weight: 700; }
+.syn .sn { display: block; font-size: .9rem; color: var(--ink-2); }

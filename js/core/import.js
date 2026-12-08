@@ -7,7 +7,7 @@ import { key } from "./match.js";
 
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 const TEXT = ["cat", "topic", "term", "de", "prompt", "sentence", "answer", "plain", "reg", "region", "trigger", "mode", "note", "hint", "level"];
-const KNOWN = new Set([...TEXT, "area", "alt", "wrong", "variants", "xref", "unsure"]);
+const KNOWN = new Set([...TEXT, "area", "alt", "wrong", "variants", "xref", "unsure", "syn"]);
 // Felder, die Claude nicht setzen soll; sie werden ignoriert (die App vergibt die ID)
 const IGNORED = new Set(["id", "example"]);
 
@@ -48,6 +48,10 @@ function sanitize(raw) {
         unsure: v.unsure === true, vulgar: v.vulgar === true
       }));
     }
+  }
+  if (raw.syn !== undefined && raw.syn !== null) {
+    if (!Array.isArray(raw.syn) || raw.syn.some((x) => !isObj(x) || typeof x.t !== "string")) problems.push("Das Feld „syn“ muss eine Liste von Objekten { \"t\": …, \"reg\": … } sein.");
+    else card.syn = raw.syn;
   }
   if (raw.xref !== undefined && raw.xref !== null) {
     if (!isObj(raw.xref) || Object.values(raw.xref).some((v) => typeof v !== "string")) problems.push("Das Feld „xref“ muss ein Objekt mit Texten sein (IT, FR, PT, DE, EN).");
@@ -177,6 +181,7 @@ export function cardPrompt({ area, terms = [], cat = "", topic = "", count = 10 
     "- note: optional, ein Hinweis auf Deutsch (Gebrauch, Verwechslungsgefahr)\n" +
     "- hint: optional, ein Hinweis auf Deutsch für die Übung, der weder die Lösung noch die Wendung noch den Modus (Subjuntivo/Indikativ) verrät\n" +
     "- alt: optional, Liste weiterer Schreibweisen der Wendung\n" +
+    "- syn: optional, höchstens 5 echte Synonyme oder Alternativen, vom förmlichen bis zum Slang: [{\"t\": \"…\", \"reg\": \"f\", \"note\": \"kurzer Hinweis auf Deutsch\"}]; reg wie oben; kein Synonym darf der Wendung gleichen\n" +
     `- level: optional, deine Einschätzung ${LEVELS.map((l) => `"${l}"`).join(", ")}\n\n` +
     "Antworte nur mit einer JSON-Liste, ohne weiteren Text. Beispiel für eine Karte:\n[" + example(area) + "]";
 }

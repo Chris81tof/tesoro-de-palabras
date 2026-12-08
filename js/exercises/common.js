@@ -2,6 +2,7 @@
 // s ist die laufende Runde (views/practice.js): queue, right, wrong, result, ui, prefs, rerender(), next(), answer().
 import { esc } from "../core/dom.js";
 import { icon, catIcon } from "../core/icons.js";
+import { synList } from "../core/syn.js";
 import { REG, REGION } from "../core/cards.js";
 import { viewOf, regionLabel } from "../core/variants.js";
 import { revealMode, isSubjuntivo } from "../core/subjuntivo.js";
@@ -22,6 +23,15 @@ export function maskedSentenceHtml(m, reveal = false) {
 
 export function progressHtml(s) {
   return `<p class="progress">Noch ${s.queue.length} in dieser Runde · richtig ${s.right} · nochmal ${s.wrong}</p>`;
+}
+
+// Synonyme und Alternativen, vom förmlichsten Ausdruck bis zum Slang (leer ohne Eintrag). Nur nach der Antwort zeigen.
+export function synHtml(c) {
+  const list = synList(c);
+  if (!list.length) return "";
+  return '<div class="syn"><p class="synhead">Synonyme und Alternativen · formal → Slang</p><ul>' +
+    list.map((x) => `<li${x.main ? ' class="main"' : ""}><span class="sw">${esc(x.t)}</span> <span class="tag">${esc(REG[x.reg] || x.reg)}</span>` +
+      (x.note ? `<span class="sn">${esc(x.note)}</span>` : "") + "</li>").join("") + "</ul></div>";
 }
 
 export function chip(c, extra) {
@@ -56,6 +66,7 @@ export function refHtml(c, prefs, { sentence = true, warn = true, mark = "gap" }
   if (c.note) h += `<p class="note">${esc(c.note)}</p>`;
   const tags = [reg && `Register: ${reg}`, c.region && `Gebrauch: ${REGION[c.region] || c.region}`].filter(Boolean);
   if (tags.length || c.unsure) h += `<p><span class="tag">${esc(tags.join(" · ") || "Region")}</span>${c.unsure ? " " + unsureTag() : ""}</p>`;
+  h += synHtml(c);
   if (c.xref) h += '<p class="note">Querverweise: ' + Object.entries(c.xref).map(([k, t]) => `${esc(k)}: ${esc(t)}`).join(" · ") + "</p>";
   return h;
 }
