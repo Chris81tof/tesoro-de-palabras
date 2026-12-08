@@ -8,7 +8,8 @@ import { findSpan } from "../js/core/match.js";
 import { checkEdit, formValues, createCard, saveEdit } from "../js/core/edit.js";
 import { parseCards, summarizeImport } from "../js/core/import.js";
 import { createState, allCards } from "../js/core/state.js";
-import { GOOD, BAD, SIEMPRE_QUE, base } from "./fixtures-cards.mjs";
+import { GOOD, BAD, SIEMPRE_QUE, QUE_YO, base } from "./fixtures-cards.mjs";
+import { key } from "../js/core/match.js";
 
 const ex = JSON.parse(readFileSync(new URL("../data/beispiel-karten.json", import.meta.url), "utf8"));
 const prefs = (o = {}) => ({ variant: "es", country: "", ...o });
@@ -110,4 +111,35 @@ test("Import: sicher falsche Karten werden abgelehnt, verdächtige übernommen u
   assert.match(r.errors[1].messages.join(" "), /Erklärung \(prompt\) verrät die Lösung/);
   assert.ok(r.warnings.some((w) => /Karte 3 „tomar una decisión“: Die Lücke/.test(w)));
   assert.ok(summarizeImport(r).some((l) => /Die Lücke \(„importante“\)/.test(l)), "Hinweis steht in der Meldung");
+});
+
+test("Vergleichsform: Grammatikzusatz, Auslassungspunkte, Klammern und Platzhalter gehören nicht zur Wendung", () => {
+  assert.equal(key("estar dispuesto a + infinitivo"), "estar dispuesto a");
+  assert.equal(key("los que + subjuntivo (antecedente desconocido)"), "que", "Artikel fallen weg, der Zusatz auch");
+  assert.equal(key("Un buen ejemplo lo tenemos en …"), "buen ejemplo lo tenemos en", "Artikel und Auslassungspunkte fallen weg");
+  assert.equal(key("Un buen ejemplo lo tenemos en ..."), "buen ejemplo lo tenemos en");
+  assert.equal(key("siempre que (Bedingung)"), "siempre que");
+  assert.equal(key("dejar a alguien sin algo"), "dejar a sin");
+  assert.equal(key("Tomar una decisión", true), "tomar decisión", "mit Akzenten bleiben sie stehen: " + key("Elección", true));
+  assert.equal(key("+"), "", "ein einzelnes Plus ist keine Wendung");
+});
+test("de + el = del und a + el = al zählen als Wort der Wendung", () => {
+  const span = (text, term) => { const s = findSpan(text, { id: "x", term }); return s && text.slice(s.start, s.end); };
+  assert.equal(span("El escándalo es la comidilla del barrio.", "ser la comidilla de"), "es la comidilla del");
+  assert.equal(span("Fuimos al médico ayer.", "ir a"), "Fuimos al");
+  assert.equal(span("Habla del tiempo.", "hablar de"), "Habla del");
+  assert.equal(span("Habla de tiempo.", "hablar del"), null, "umgekehrt nicht: del in der Wendung verlangt del");
+});
+test("Wendung mit Auslöser und Verb: kein Befund, die Lücke liegt im Verb und nicht im Auslöser", () => {
+  assert.deepEqual(consistency(QUE_YO), { errors: [], findings: [] });
+  const m = termMasked(QUE_YO, prefs());
+  assert.equal(m.before + "____" + m.after, "____ , nadie ha llamado todavía.".replace(" ,", ","), "die ganze Wendung „que yo recuerde“ fällt weg");
+  // Der Auslöser darf in der Wendung stehen, aber die Lücke nicht im Auslöser
+  const inTrigger = { ...QUE_YO, term: "que yo", sentence: "____ yo recuerde (recordar), nadie ha llamado.", answer: "Que" };
+  assert.ok(consistency(inTrigger).findings.some((f) => /liegt im Auslöser/.test(f)));
+});
+test("Subjuntivo-Karte, deren term nur das Verb ist, wird gemeldet (die Wendung ist der Auslöser)", () => {
+  const bad = { ...SIEMPRE_QUE, term: "devolvamos", trigger: "siempre que" };
+  assert.ok(consistency(bad).findings.some((f) => /sollte die Wendung \(term\) der Auslöser sein/.test(f)));
+  assert.deepEqual(consistency({ ...SIEMPRE_QUE, term: "siempre que + subjuntivo" }).findings, [], "Grammatikzusatz in der Wendung ist in Ordnung");
 });

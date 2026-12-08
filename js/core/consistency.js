@@ -32,10 +32,13 @@ export function consistency(card) {
   }
 
   if (isSubj) {
-    const inSentence = findSpan(f.text, { id: card.id, term: card.trigger }) || hasPhrase(flat(f.text), flat(card.trigger).replace(/\([^)]*\)/g, " ").trim());
+    const trig = findSpan(f.text, { id: card.id, term: card.trigger });
+    const inSentence = trig || hasPhrase(flat(f.text), flat(card.trigger).replace(/\([^)]*\)/g, " ").trim());
     if (!inSentence) errors.push(`Der Auslöser „${card.trigger}“ steht nicht im Satz. Bei Subjuntivo-Karten gehört der Auslöser in den Satz, sonst ist unklar, was gefragt ist.`);
-    if (key(card.term, true) !== key(card.trigger, true)) findings.push(`Bei Subjuntivo-Karten sollte die Wendung (term) der Auslöser sein („${card.trigger}“), sonst fragen Übersetzen und Bedeutung nach etwas anderem.`);
-    if (span && f.gap.start >= span.start && f.gap.start < span.end) findings.push(`Das Lückenwort „${answer}“ liegt im Auslöser. Bei Subjuntivo soll die Lücke das konjugierte Verb sein.`);
+    // Die Wendung ist der Auslöser oder enthält ihn (z. B. „que yo sepa“ mit dem Auslöser „que yo“)
+    const tk = key(card.trigger, true), tm = key(card.term, true);
+    if (!(tm === tk || hasPhrase(tm, tk))) findings.push(`Bei Subjuntivo-Karten sollte die Wendung (term) der Auslöser sein („${card.trigger}“), sonst fragen Übersetzen und Bedeutung nach etwas anderem.`);
+    if (trig && f.gap.start >= trig.start && f.gap.start < trig.end) findings.push(`Das Lückenwort „${answer}“ liegt im Auslöser „${card.trigger}“. Bei Subjuntivo soll die Lücke das konjugierte Verb sein.`);
   } else if (!span) {
     findings.push(`Die Wendung „${card.term}“ steht im Satz nicht (mit der Lösung „${answer}“ eingesetzt: „${f.text}“). Dann ist unklar, was gefragt ist, und Bedeutung und Karteikarten zeigen keinen Satz.`);
   } else if (!(f.gap.start >= span.start && f.gap.start < span.end)) {

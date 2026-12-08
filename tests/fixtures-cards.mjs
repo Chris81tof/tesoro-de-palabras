@@ -8,6 +8,12 @@ export const SIEMPRE_QUE = base({
   wrong: ["devuelves", "devolver", "devolviste"], plain: "Puedes usar mi coche, pero tienes que dejarlo con el depósito lleno."
 });
 
+// Feste Wendung aus Auslöser und Verb: Die Wendung enthält den Auslöser und das Verb
+export const QUE_YO = base({
+  id: "f11", cat: "Subjuntivo-Auslöser", term: "que yo recuerde", de: "soweit ich mich erinnere", trigger: "que yo", mode: "subj",
+  sentence: "Que yo ____ (recordar), nadie ha llamado todavía.", answer: "recuerde", wrong: ["recuerdo", "recordaré", "recordé"], plain: "Nadie ha llamado todavía, creo."
+});
+
 export const GOOD = [
   SIEMPRE_QUE,
   base({ id: "f02", term: "tomar una decisión", de: "eine Entscheidung treffen", sentence: "Tenemos que ____ una decisión antes del viernes.", answer: "tomar|adoptar", wrong: ["hacer", "poner", "dar"], plain: "Tenemos que decidir antes del viernes." }),
@@ -18,6 +24,11 @@ export const GOOD = [
   base({ id: "f07", term: "darse cuenta de", de: "bemerken", sentence: "Me di ____ de que era tarde.", answer: "cuenta", wrong: ["cuento", "cuentas", "cuenten"], plain: "Noté que era tarde." }),
   base({ id: "f08", cat: "Idiom", term: "estar en las nubes", de: "geistesabwesend sein", sentence: "Hoy estás ____ las nubes.", answer: "en", wrong: ["a", "de", "por"], plain: "Hoy no prestas atención." }),
   base({ id: "f09", cat: "Konnektor", term: "a pesar de que", de: "obwohl", sentence: "Salimos a pesar ____ que llovía.", answer: "de", wrong: ["en", "con", "por"], plain: "Salimos aunque llovía." }),
+  QUE_YO,
+  // Zusätze, Auslassungspunkte und Verschmelzungen (del, al) gehören nicht zum Vergleich
+  base({ id: "f12", cat: "Verb + Präposition", term: "estar dispuesto a + infinitivo", de: "bereit sein, etw. zu tun", sentence: "¿Estarías dispuesto ____ viajar mañana?", answer: "a", wrong: ["para", "de", "en"], plain: "¿Quieres viajar mañana?" }),
+  base({ id: "f13", cat: "Sonstiges", term: "Un buen ejemplo lo tenemos en …", de: "Ein gutes Beispiel dafür sind …", sentence: "Un buen ejemplo de ello ____ tenemos en la música.", answer: "lo", wrong: ["le", "la", "se"], plain: "La música lo demuestra." }),
+  base({ id: "f14", cat: "Feste Wendung", term: "ser la comidilla de", de: "Stadtgespräch sein", sentence: "El escándalo es la ____ del barrio.", answer: "comidilla", wrong: ["comida", "comilona", "comedia"], plain: "Todos hablan del escándalo en el barrio." }),
   base({ id: "f10", term: "echar de menos", de: "vermissen", sentence: "Te voy a ____ de menos.", answer: "echar", wrong: ["tirar", "poner", "dar"], plain: "Voy a sentir tu ausencia." })
 ];
 

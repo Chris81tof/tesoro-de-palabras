@@ -67,6 +67,8 @@ function stemsOf(inf) {
 // Passt token (ohne Akzente, klein) zur Grundform oder Wortform word?
 export function formMatches(word, token) {
   if (word === token) return true;
+  // Verschmelzungen: del = de + el, al = a + el
+  if ((word === "de" && token === "del") || (word === "a" && token === "al")) return true;
   const fam = FORM_OF.get(word);
   if (fam && fam.has(token)) return true;
   // Nomen und Adjektive: Plural und Geschlecht
@@ -91,7 +93,9 @@ export function tokens(t) {
 // Vergleichsform einer Wendung: ohne Artikel, alguien/algo, (se) und Klammern.
 // keepAccents: Akzente bleiben stehen (für die Bewertung von Eingaben).
 export function key(s, keepAccents = false) {
-  const t = (keepAccents ? clean(s) : stripAccents(clean(s))).replace(/\([^)]*\)/g, " ").replace(/[/,-]/g, " ").split(" ").filter((w) => w && !PLACEHOLDERS.has(w) && !CLITIC.has(w));
+  // Grammatikzusatz („+ infinitivo“, „+ subjuntivo“), Auslassungspunkte und Klammern gehören nicht zur Wendung
+  const base = (keepAccents ? clean(s) : stripAccents(clean(s))).split(/\s\+(?:\s|$)/)[0].replace(/\([^)]*\)/g, " ").replace(/…|\.{2,}/g, " ");
+  const t = base.replace(/[/,-]/g, " ").split(" ").filter((w) => w && /\p{L}/u.test(w) && !PLACEHOLDERS.has(w) && !CLITIC.has(w));
   // darse → dar, quejarse → quejar: die Rückbezugsform steckt im Verb
   for (let i = 0; i < t.length; i++) if (/(ar|er|ir)se$/.test(t[i])) t[i] = t[i].slice(0, -2);
   const noDet = t.filter((w) => !DET.has(w));
