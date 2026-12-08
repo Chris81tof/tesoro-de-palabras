@@ -3,12 +3,12 @@
 import { esc, armed, copyText } from "../core/dom.js";
 import { cue } from "../core/modes.js";
 import { categoryOf, STATUS, MAX_BOX } from "../core/srs.js";
-import { peekProgress, isExample, GESAMT } from "../core/state.js";
+import { peekProgress, isExample, GESAMT, removeCards as removeFromState, restoreRemoved, ownCardsJson } from "../core/state.js";
 import { today } from "../core/dates.js";
-import { icon } from "../core/icons.js";
+import { icon, catIcon } from "../core/icons.js";
 import { REG, REGION, AREAS, CATS, TOPICS, modeLabel } from "../core/cards.js";
 import { exportData, backupName, parseBackup, markBackup, daysSinceBackup, describeState, snapshotBefore, readSnapshot, clearSnapshot } from "../core/backup.js";
-import { cardPrompt, parseCards, summarizeImport, fixPrompt } from "../core/import.js";
+import { cardPrompt, parseCards, summarizeImport, fixPrompt, loadDraft, saveDraft } from "../core/import.js";
 import { viewOf, regionLabel } from "../core/variants.js";
 import { openEditor } from "./editor.js";
 import { problemsOf } from "../core/consistency.js";
@@ -40,12 +40,9 @@ function matched(app) {
 }
 
 function removeCards(app, ids) {
-  const { state } = app;
-  const gone = new Set(ids);
-  state.custom = state.custom.filter((c) => !gone.has(c.id));
-  for (const id of ids) if (!state.deleted.includes(id)) state.deleted.push(id);
-  for (const id of ids) ui.picked.delete(id);
-  if (gone.has(ui.expanded)) ui.expanded = "";
+  const gone = removeFromState(app.state, ids);
+  for (const id of gone) ui.picked.delete(id);
+  if (gone.includes(ui.expanded)) ui.expanded = "";
   app.save();
   app.invalidatePlan();
 }
@@ -106,6 +103,7 @@ const msg = (id) => {
   return `<p class="msg${f ? " " + f[1] : ""}" id="${id}" role="status">${f ? esc(f[0]) : ""}</p>`;
 };
 
+const state_custom = (app) => app.state.custom;
 const inScopeCards = (app) => (app.state.prefs.area === GESAMT ? app.cards() : app.areaCards()).filter((c) => !isExample(c));
 
 // Werkzeug „Karten prüfen“: Stimmt jede Karte in sich (gefragtes Ziel, Satz, Auslöser, Erklärung)?
@@ -148,12 +146,15 @@ function backupBody(app) {
         bk.warnings.map((w) => `<p class="msg err">${esc(w)}</p>`).join("") +
         '<div class="btnrow"><button type="button" class="primary" id="bkGo">Wiederherstellen</button><button type="button" id="bkCancel">Abbrechen</button></div></div>'
       : "") +
+    (state_custom(app).length ? '<h3>Eigene Karten übernehmen</h3><p class="hint">Kopiert deine eigenen Karten als JSON, um sie dauerhaft in <code>data/cards.json</code> aufzunehmen (Claude Code übernimmt sie auf Anweisung). Achtung: Das Repository ist öffentlich, Karten in <code>data/cards.json</code> wären für jeden lesbar. Der Lernstand dieser Karten bleibt in deiner Sicherung. Beim Übernehmen bekommen die Karten neue IDs.</p>' +
+      `<div class="btnrow"><button type="button" id="ownCopy">${state_custom(app).length} eigene Karten kopieren</button></div>` + msg("ownMsg") : "") +
     (snap ? `<div class="card"><p>Stand vor der letzten Wiederherstellung (${esc(dateDe(Date.parse(snap.at)))}): ${esc(describeState(snap.state))}.</p><button type="button" id="bkUndo">Rückgängig machen</button></div>` : "") +
     msg("bkMsg2");
 }
 
 // Werkzeug „Neue Karten von Claude“: Prompt kopieren, Antwort einfügen, importieren
 function importBody(app, gesamt) {
+  if (!imp.loaded) { Object.assign(imp, loadDraft(app.state), { loaded: true }); }
   const cur = app.state.prefs.area;
   const ar = imp.area in AREAS ? imp.area : (gesamt ? "allgemein" : cur);
   const opt = (v, t, sel) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(t)}</option>`;
@@ -206,7 +207,8 @@ export function render(root, app) {
     tool("check", "Karten prüfen", checkBody(app, inScopeCards(app))) +
     tool("backup", "Sichern und Wiederherstellen", backupBody(app)) +
     tool("reset", "Zurücksetzen", '<p class="hint">Setzt den Lernstand aller Karten (auch der Beispielkarten) zurück. Karten, eigene Karten und Einstellungen bleiben.</p>' +
-      '<button type="button" id="rsBtn">Lernstand zurücksetzen</button>' + msg("rsMsg") +
+      '<div class="btnrow"><button type="button" id="rsBtn">Lernstand zurücksetzen</button>' +
+      `<button type="button" id="restoreBtn"${state.deleted.some((id) => app.base.some((c) => c.id === id)) ? "" : " disabled"}>Entfernte Startkarten zurückholen</button></div>` + msg("rsMsg") +
       (hasExamples ? '<p class="hint">Die Beispielkarten entfernst du in den Einstellungen.</p>' : "")) +
     "</div>";
 
@@ -249,6 +251,7 @@ export function render(root, app) {
   root.querySelector("#ckRun").addEventListener("click", () => { ui.checked = true; ui.tool = "check"; rerender(); });
   root.querySelector("#ckShow")?.addEventListener("click", () => { ui.stat = "check"; ui.shown = PAGE; ui.tool = ""; rerender(); });
   root.querySelectorAll("[data-fix]").forEach((b) => b.addEventListener("click", () => { ui.scrollY = window.scrollY; ui.editing = b.dataset.fix; rerender(); }));
+  root.querySelector("#ownCopy")?.addEventListener("click", () => copyText(ownCardsJson(state), root.querySelector("#ownMsg")));
   // Sicherung
   const done = (text) => { markBackup(state); app.save(); flash.bkMsg = [text, "ok"]; rerender(); };
   const dump = () => JSON.stringify(exportData(state), null, 1);
@@ -330,6 +333,8 @@ export function render(root, app) {
     imp.count = Number(root.querySelector("#imCount").value);
     imp.terms = root.querySelector("#imTerms").value;
     imp.paste = root.querySelector("#imPaste").value;
+    saveDraft(state, imp);
+    app.save();
   };
   root.querySelector("#imArea").addEventListener("change", () => { keepImp(); ui.tool = "claude"; rerender(); });
   ["imCat", "imTopic", "imCount"].forEach((id) => root.querySelector("#" + id)?.addEventListener("change", keepImp));
@@ -358,6 +363,14 @@ export function render(root, app) {
   });
   root.querySelector("#imFix")?.addEventListener("click", () => copyText(fixPrompt(imp.errors, imp.area || "allgemein", state.prefs), root.querySelector("#imFixMsg")));
   root.querySelector("#addBtn").addEventListener("click", () => { ui.scrollY = window.scrollY; ui.editing = null; rerender(); });
+  root.querySelector("#restoreBtn").addEventListener("click", () => {
+    const back = restoreRemoved(state, app.base);
+    app.save();
+    app.invalidatePlan();
+    flash.rsMsg = [back.length ? `${back.length} Startkarten zurückgeholt.` : "Es gibt keine entfernten Startkarten.", "ok"];
+    ui.tool = "reset";
+    rerender();
+  });
   const rs = root.querySelector("#rsBtn");
   armed(rs, "Sicher? Der Lernstand geht verloren", () => {
     state.progress = {};

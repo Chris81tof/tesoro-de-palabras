@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   createState, normalize, load, save, STORAGE_KEY, allCards, progressOf, peekProgress, statCards, inArea, removeExamples,
-  isExample, applyFix, nextCustomId, GESAMT
+  isExample, applyFix, nextCustomId, GESAMT, removeCards, restoreRemoved, restoreExamples, ownCardsJson
 } from "../js/core/state.js";
 
 const examples = JSON.parse(readFileSync(new URL("../data/beispiel-karten.json", import.meta.url), "utf8"));
@@ -79,4 +79,46 @@ test("eigene Karten: IDs u01, u02 … werden nie wiederverwendet", () => {
   s.deleted.push("u02");
   assert.equal(nextCustomId(base, s), "u03");
   assert.equal(normalize({ custom: [{ id: "u01", term: "a", area: "nada" }] }).custom.length, 0, "ohne gültigen Bereich verworfen");
+});
+
+test("Karten entfernen: eigene verschwinden, Startkarten werden vermerkt, Beispielkarten bleiben (die gehen nur gemeinsam)", () => {
+  const s = createState();
+  s.custom.push({ id: "u01", area: "allgemein", term: "a" }, { id: "u02", area: "schule", term: "b" });
+  const gone = removeCards(s, ["u01", "a01", "x01"]);
+  assert.deepEqual(gone, ["u01", "a01"]);
+  assert.deepEqual(s.custom.map((c) => c.id), ["u02"]);
+  assert.deepEqual(s.deleted, ["u01", "a01"], "IDs bleiben vergeben");
+  assert.equal(nextCustomId(base, s), "u03", "die ID u01 wird nie wiederverwendet");
+  assert.equal(allCards(base, [], s).some((c) => c.id === "a01"), false);
+  removeCards(s, ["a01"]);
+  assert.deepEqual(s.deleted, ["u01", "a01"], "kein Doppeleintrag");
+});
+test("Entfernte Startkarten zurückholen: nur Startkarten, der Lernstand ist noch da", () => {
+  const s = createState();
+  progressOf(s, "a01").seen = 3;
+  s.custom.push({ id: "u01", area: "allgemein", term: "a" });
+  removeCards(s, ["a01", "u01"]);
+  assert.equal(allCards(base, [], s).filter((c) => c.id === "a01").length, 0);
+  assert.deepEqual(restoreRemoved(s, base), ["a01"]);
+  assert.equal(allCards(base, [], s).filter((c) => c.id === "a01").length, 1);
+  assert.equal(s.progress.a01.seen, 3, "Lernstand bleibt erhalten");
+  assert.deepEqual(s.deleted, ["u01"], "eigene Karten bleiben entfernt");
+  assert.deepEqual(restoreRemoved(s, base), []);
+});
+test("Beispielkarten wieder einblenden: ohne früheren Fortschritt", () => {
+  const s = createState();
+  progressOf(s, "x01").seen = 2;
+  removeExamples(s);
+  assert.equal(allCards(base, examples, s).filter((c) => c.example).length, 0);
+  restoreExamples(s);
+  assert.equal(allCards(base, examples, s).filter((c) => c.example).length, 10);
+  assert.deepEqual(s.examples, { removed: false, progress: {} });
+});
+test("Eigene Karten als JSON zum Übernehmen: alle oder ein Bereich, lesbare Liste", () => {
+  const s = createState();
+  s.custom.push({ id: "u01", area: "allgemein", term: "a", de: "x" }, { id: "u02", area: "schule", term: "b", de: "y" });
+  assert.deepEqual(JSON.parse(ownCardsJson(s)).map((c) => c.id), ["u01", "u02"]);
+  assert.deepEqual(JSON.parse(ownCardsJson(s, "schule")).map((c) => c.id), ["u02"]);
+  assert.deepEqual(JSON.parse(ownCardsJson(createState())), []);
+  assert.match(ownCardsJson(s), /\n  \{/, "eingerückt");
 });

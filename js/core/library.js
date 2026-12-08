@@ -51,6 +51,7 @@ export function matches(card, f, ctx) {
   else if (r !== "all" && !regionsOfCard(card).includes(r)) return false;
   const lv = f.level || "all";
   if (lv === "nolevel") { if (levelOf(card, ctx.levels, ctx.state)) return false; }
+  else if (lv === "easy") { if (!EASY.includes(levelOf(card, ctx.levels, ctx.state))) return false; }
   else if (lv !== "all" && levelOf(card, ctx.levels, ctx.state) !== lv) return false;
   const s = STATS.includes(f.stat) ? f.stat : "all";
   if (s === "all") return true;
@@ -78,7 +79,9 @@ export function regionOptions(cards) {
   return [...REGION_SPECIAL, ...order.map((r) => [r, REGION[r]])];
 }
 
-export const levelOptions = () => [["all", "Alle Niveaus"], ...LEVELS.map((l) => [l, `Niveau ${l}`]), ["nolevel", "Ohne Niveau"]];
+// Karten bis B1 sind für C2-Lernende oft zu leicht und lassen sich so gesammelt prüfen oder entfernen
+export const EASY = ["A1", "A2", "B1"];
+export const levelOptions = () => [["all", "Alle Niveaus"], ["easy", "Bis B1 (zu leicht?)"], ...LEVELS.map((l) => [l, `Niveau ${l}`]), ["nolevel", "Ohne Niveau"]];
 
 // Kurzer Lernstand für die Zeile: „Neu“, „Stufe 2“, „Problematisch“, „Gemeistert“
 export function statusLabel(p) {

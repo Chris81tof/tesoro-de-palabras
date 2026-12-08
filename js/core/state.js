@@ -159,6 +159,34 @@ export function removeExamples(state) {
   return state;
 }
 
+// Karten entfernen: eigene Karten verschwinden, Startkarten werden als entfernt vermerkt. Der Lernstand bleibt erhalten.
+// Beispielkarten entfernt man nur gemeinsam (removeExamples). Die IDs bleiben vergeben und werden nie wiederverwendet.
+export function removeCards(state, ids) {
+  const gone = new Set(ids.filter((id) => !/^x\d+$/.test(id)));
+  state.custom = state.custom.filter((c) => !gone.has(c.id));
+  for (const id of gone) if (!state.deleted.includes(id)) state.deleted.push(id);
+  return [...gone];
+}
+
+// Entfernte Startkarten (aus data/cards.json) wieder einblenden. Gibt ihre IDs zurück.
+export function restoreRemoved(state, base) {
+  const ids = new Set(base.map((c) => c.id));
+  const back = state.deleted.filter((id) => ids.has(id));
+  state.deleted = state.deleted.filter((id) => !ids.has(id));
+  return back;
+}
+
+// Beispielkarten wieder einblenden (ihr früherer Fortschritt ist weg)
+export function restoreExamples(state) {
+  state.examples = { removed: false, progress: {} };
+  return state;
+}
+
+// Eigene Karten als JSON-Text (Liste), zum Übernehmen in data/cards.json. area: nur ein Bereich, sonst alle.
+export function ownCardsJson(state, area) {
+  return JSON.stringify(state.custom.filter((c) => !area || c.area === area), null, 2);
+}
+
 // Nächste freie ID für eigene Karten (u01, u02 …). IDs werden nie wiederverwendet.
 export function nextCustomId(base, state) {
   const used = new Set([...base, ...state.custom].map((c) => c.id));

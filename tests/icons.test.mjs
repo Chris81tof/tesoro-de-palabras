@@ -24,3 +24,11 @@ test("Piktogramme sind eigene SVGs ohne Verweise nach außen und ohne Bildschirm
   assert.match(svg, /aria-hidden="true"/);
   assert.ok(!/href|xlink|<image|url\(/.test(svg));
 });
+
+import { CAT_ICON } from "../js/core/icons.js";
+import { CATS } from "../js/core/cards.js";
+test("jede Kategorie hat ein eigenes, vorhandenes Symbol", () => {
+  assert.deepEqual(Object.keys(CAT_ICON).sort(), [...CATS].sort());
+  assert.equal(new Set(Object.values(CAT_ICON)).size, CATS.length);
+  assert.ok(Object.values(CAT_ICON).every((n) => ICON_NAMES.includes(n)));
+});

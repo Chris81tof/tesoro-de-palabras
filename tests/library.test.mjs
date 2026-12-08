@@ -58,7 +58,7 @@ test("Niveau: Feld der Karte, levels.json, Korrektur; ohne Niveau", () => {
   assert.deepEqual(ids({ level: "A1" }), ["x05"]);
   assert.deepEqual(ids({ level: "nolevel" }), []);
   assert.deepEqual(ids({ level: "nolevel" }, ctx(s)), ["x01"]);
-  assert.equal(levelOptions().length, 8);
+  assert.equal(levelOptions().length, 9);
 });
 test("Lernstand-Filter und Fortschritt der Beispielkarten aus dem eigenen Bereich", () => {
   const s = createState();
@@ -122,4 +122,10 @@ test("Aufklappen: immer nur eines", () => {
   const set = new Set();
   assert.ok(toggleIn(set, "a").has("a"));
   assert.ok(!toggleIn(set, "a").has("a"));
+});
+
+import { EASY } from "../js/core/library.js";
+test("Filter „Bis B1“ bietet die leichten Niveaus an", () => {
+  assert.deepEqual(EASY, ["A1", "A2", "B1"]);
+  assert.ok(levelOptions().some(([v]) => v === "easy"));
 });

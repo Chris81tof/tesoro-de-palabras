@@ -196,3 +196,10 @@ input[type=range] { width: 100%; min-height: var(--tap); }
 .sessionbar { flex-wrap: wrap; }
 .sessionbar h1 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .sessionbar .acts { margin-left: auto; }
+
+/* Zurück und Überspringen unter jeder Übungskarte */
+.navrow { display: flex; justify-content: space-between; gap: 10px; margin: 14px 0 0; flex-wrap: wrap; }
+.navrow button { min-height: var(--tap); flex: 0 1 auto; }
+.navrow button.primary { margin-left: auto; }
+.easyrow { margin: 18px 0 4px; text-align: center; }
+.easyrow button { min-height: var(--tap); font-size: .85rem; border-style: dashed; }

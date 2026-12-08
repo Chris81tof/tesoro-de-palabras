@@ -3,8 +3,8 @@
 // Darum haben die Caches dieser App ein eigenes Präfix, und aufgeräumt werden nur Caches mit diesem Präfix.
 // Nach jeder Änderung an ausgelieferten Dateien: node scripts/stamp-sw.mjs (erhöht VERSION und trägt den Fingerabdruck ein).
 // tests/sw.test.mjs prüft, dass FILES genau zu den Dateien im Projekt passt und der Fingerabdruck stimmt.
-const VERSION = "8";
-const CONTENT = "30dcfdaeb1fd";
+const VERSION = "12";
+const CONTENT = "7186b0ad89ab";
 const PREFIX = "tesoro-de-palabras-";
 const CACHE = PREFIX + VERSION;
 
@@ -38,6 +38,7 @@ const FILES = [
   "js/core/plan.js",
   "js/core/prompts.js",
   "js/core/question.js",
+  "js/core/session.js",
   "js/core/speech.js",
   "js/core/srs.js",
   "js/core/state.js",

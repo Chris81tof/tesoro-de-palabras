@@ -80,3 +80,20 @@ export function claudePrompt(kind, cards, area, prefs) {
     default: return "Ich erkläre dir gleich diese Ausdrücke in meinen eigenen Worten:\n" + list + "\n\nKorrigiere meine Erklärungen, ergänze Konnotation und Register und nenne Verwechslungsgefahren." + base;
   }
 }
+
+// Bewertungshilfe für Sprechen und Schreiben im Transfer: eigene Kriterien in Anlehnung an gängige Sprachprüfungen, keine amtliche Skala.
+export const CRITERIA = {
+  speak: [
+    ["Wortschatz und Grammatik", "Treffende Wendungen, richtige Formen, Subjuntivo und Indikativ am richtigen Platz."],
+    ["Aufbau", "Zusammenhängend sprechen: Gedanken ordnen, mit Konnektoren verbinden, nicht nur aufzählen."],
+    ["Aussprache und Betonung", "Verständlich, mit den Akzenten und der Betonung der Wörter; bei Spanien oder Lateinamerika konsequent in einer Variante."],
+    ["Interaktion", "Auf Nachfragen eingehen, Zeit gewinnen, höflich nachhaken."]
+  ],
+  write: [
+    ["Inhalt", "Sind alle Teile der Aufgabe beantwortet, ist der Gedanke nachvollziehbar?"],
+    ["Angemessenheit", "Register und Anrede passen zur Textsorte (usted oder tú, formell oder informell), die Wirkung stimmt."],
+    ["Aufbau", "Klare Gliederung, Absätze, Verknüpfung mit Konnektoren."],
+    ["Sprache", "Wortschatz und Grammatik in Bandbreite und Genauigkeit, Akzente und Rechtschreibung, Subjuntivo."]
+  ],
+  schule: ["Höflichkeit und Ton: sachlich, wertschätzend, ohne Vorwurf; in Schulgesprächen meist usted oder ustedes.", "Keine echten Namen und keine echten Fälle nennen, nur Rollen."]
+};

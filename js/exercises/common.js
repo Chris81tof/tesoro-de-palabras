@@ -1,7 +1,7 @@
 // Bausteine, die mehrere Übungen teilen.
 // s ist die laufende Runde (views/practice.js): queue, right, wrong, result, ui, prefs, rerender(), next(), answer().
 import { esc } from "../core/dom.js";
-import { icon } from "../core/icons.js";
+import { icon, catIcon } from "../core/icons.js";
 import { REG, REGION } from "../core/cards.js";
 import { viewOf, regionLabel } from "../core/variants.js";
 import { revealMode, isSubjuntivo } from "../core/subjuntivo.js";
@@ -26,7 +26,7 @@ export function progressHtml(s) {
 
 export function chip(c, extra) {
   const ex = c.example ? '<span class="example-badge">Beispiel</span>' : "";
-  return `<span class="chip">${icon("tile")}<span>${esc(c.cat)}${extra ? " · " + esc(extra) : ""}</span>${ex}</span>`;
+  return `<span class="chip">${catIcon(c.cat)}<span>${esc(c.cat)}${extra ? " · " + esc(extra) : ""}</span>${ex}</span>`;
 }
 
 export function cueParas(c) {

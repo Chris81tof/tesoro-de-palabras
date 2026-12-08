@@ -1,7 +1,7 @@
 // Einstellungen: Variante, Land, Akzente, Beispielkarten.
 import { esc, armed } from "../core/dom.js";
 import { REGION } from "../core/cards.js";
-import { removeExamples } from "../core/state.js";
+import { removeExamples, restoreExamples } from "../core/state.js";
 import { DIRECTIONS } from "../core/meaning.js";
 import { THEMES, applyTheme } from "../core/theme.js";
 import { canSpeak, voices, onVoices, rankVoices, bestVoice, voiceLabel, qualityOf, say, stopSpeaking, sampleFor, savedVoice, targetLocale } from "../core/speech.js";
@@ -69,7 +69,7 @@ export function render(root, app) {
     '<h2>Beispielkarten</h2>' +
     (hasExamples
       ? '<p class="hint">10 Karten zum Ausprobieren, im Plan und in den Übungen als „Beispiel“ markiert. Sie zählen nicht in Statistik und Gesamtansicht.</p><button type="button" id="rmEx">Beispielkarten entfernen</button>'
-      : '<p class="hint">Die Beispielkarten sind entfernt.</p>');
+      : '<p class="hint">Die Beispielkarten sind entfernt. Du kannst sie wieder einblenden, ihr früherer Fortschritt ist dann weg.</p><button type="button" id="showEx">Beispielkarten wieder einblenden</button>');
   root.querySelectorAll("button[data-v]").forEach((b) => b.addEventListener("click", () => {
     p.variant = b.dataset.v;
     if (p.variant === "es") p.country = "";
@@ -95,6 +95,7 @@ export function render(root, app) {
   }));
   root.querySelector("#country")?.addEventListener("change", (e) => { p.country = e.target.value; app.save(); });
   root.querySelectorAll("button[data-s]").forEach((b) => b.addEventListener("click", () => { p.strictAccents = b.dataset.s === "1"; app.save(); render(root, app); }));
+  root.querySelector("#showEx")?.addEventListener("click", () => { restoreExamples(app.state); app.save(); app.invalidatePlan(); render(root, app); });
   const rm = root.querySelector("#rmEx");
   if (rm) armed(rm, "Sicher? Karten und ihr Fortschritt gehen weg", () => { removeExamples(app.state); app.save(); app.invalidatePlan(); render(root, app); });
 }

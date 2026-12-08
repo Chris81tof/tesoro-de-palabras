@@ -1,8 +1,8 @@
 // Reiter „Üben“: Übungsart wählen, Runde starten, Karten der Reihe nach abfragen. Gilt für den gewählten Bereich.
-import { esc, shuffle } from "../core/dom.js";
+import { esc, shuffle, armed } from "../core/dom.js";
 import { MODES, LEVELS } from "../core/modes.js";
 import { record, categoryOf, isDue, MASTERED } from "../core/srs.js";
-import { progressOf, peekProgress } from "../core/state.js";
+import { progressOf, peekProgress, removeCards, isExample } from "../core/state.js";
 import { today } from "../core/dates.js";
 import { icon } from "../core/icons.js";
 import { AREAS } from "../core/cards.js";
@@ -19,6 +19,8 @@ import * as cloze from "./cloze.js";
 import * as passive from "./passive.js";
 import { needArea } from "./today.js";
 import { ART } from "../core/art.js";
+import { remember, pastOf, openReview, stepReview, canSkip, skipCurrent } from "../core/session.js";
+import { chip, cueParas, refHtml } from "../exercises/common.js";
 import { openEditor, editBtn, bindEdit } from "./editor.js";
 import { canSpeak, say, stopSpeaking, speechPlan } from "../core/speech.js";
 
@@ -187,6 +189,7 @@ function renderSession(root, app) {
   // hinted: richtig, aber mit Hinweis (z. B. fehlender Akzent): bleibt auf der Stufe, morgen wieder fällig.
   s.answer = (ok, hinted = false) => {
     const id = s.queue.shift();
+    remember(s, id, ok);
     record(progressOf(app.state, id), ok, s.mode, today(), ok && hinted);
     if (ok) s.right++;
     else { s.wrong++; s.queue.splice(Math.min(2, s.queue.length), 0, id); }
@@ -205,6 +208,7 @@ function renderSession(root, app) {
     openEditor(box, app, c.id, () => { s.editing = null; s.cards = app.cards(); reset(); s.rerender(); });
     return;
   }
+  if (s.review != null) { renderReview(box, app, s, byId); return; }
   EX[s.mode].render(box, c, s);
   speakCard(box, app, c, s);
   const card = box.querySelector(".card");
@@ -214,6 +218,52 @@ function renderSession(root, app) {
     card.insertAdjacentHTML("afterbegin", pencil);
     bindEdit(card, () => { reset(); s.editing = c.id; s.rerender(); });
   }
+  // Zurück (nur ansehen) und Überspringen verändern nie den Lernstand: gewertet wird nur in s.answer
+  const has = (id) => byId.has(id);
+  box.insertAdjacentHTML("beforeend", `<div class="navrow"><button type="button" id="navBack"${pastOf(s, has).length ? "" : " disabled"}>‹ Zurück</button>` +
+    `${canSkip(s) ? '<button type="button" id="navSkip">Überspringen ›</button>' : ""}</div>`);
+  box.querySelector("#navBack").addEventListener("click", () => {
+    if (!openReview(s, has)) return;
+    stopSpeaking();
+    lastSpoken = "";
+    s.rerender();
+  });
+  box.querySelector("#navSkip")?.addEventListener("click", () => {
+    if (!skipCurrent(s)) return;
+    stopSpeaking();
+    lastSpoken = "";
+    reset();
+    s.rerender();
+  });
+  // Zu leicht: die Karte endgültig entfernen (Beispielkarten entfernt man in den Einstellungen)
+  if (!isExample(c)) {
+    box.insertAdjacentHTML("beforeend", '<p class="easyrow"><button type="button" id="easyBtn">Zu leicht – Karte aus dem Speicher entfernen</button></p>');
+    armed(box.querySelector("#easyBtn"), `Sicher? „${c.term}“ endgültig entfernen`, () => {
+      removeCards(app.state, [c.id]);
+      app.save();
+      app.invalidatePlan();
+      s.queue = s.queue.filter((id) => id !== c.id);
+      s.cards = app.cards();
+      reset();
+      s.rerender();
+    });
+  }
+}
+
+// Eine frühere Karte der Runde ansehen: Lösung, Satz, Notiz, Register. Es wird nichts gewertet und nichts gespeichert.
+function renderReview(box, app, s, byId) {
+  const has = (id) => byId.has(id);
+  const past = pastOf(s, has);
+  const i = s.review;
+  const c = byId.get(past[i].id);
+  const last = i === past.length - 1;
+  box.innerHTML = `<p class="progress">Frühere Karte ${i + 1} von ${past.length} · ${past[i].ok ? "richtig beantwortet" : "nicht gewusst"} · nur zum Ansehen</p>` +
+    `<div class="card">${chip(c)}${cueParas(c)}${refHtml(c, app.state.prefs)}</div>` +
+    `<div class="navrow"><button type="button" id="revOlder"${i === 0 ? " disabled" : ""}>‹ Noch weiter zurück</button>` +
+    `<button type="button" class="primary" id="revNewer">${last ? "Zur aktuellen Karte" : "Eine Karte vor ›"}</button></div>`;
+  box.querySelector("#revOlder").addEventListener("click", () => { stepReview(s, -1, has); s.rerender(); });
+  box.querySelector("#revNewer").addEventListener("click", () => { stepReview(s, 1, has); lastSpoken = ""; s.rerender(); });
+  box.querySelector("#revNewer").focus();
 }
 
 function renderSummary(box, root, app) {

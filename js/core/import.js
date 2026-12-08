@@ -187,3 +187,23 @@ export function fixPrompt(errors, area, prefs) {
   return `Diese Lernkarten (Spanisch, Bereich ${AREAS[area]}, Variante ${prefs.variant === "latam" ? "Lateinamerika" : "Spanien"}) wurden von meiner App abgelehnt. Bitte korrigiere nur diese Karten anhand der Fehlermeldungen und halte dich an dasselbe Format.\n\n${items}\n\nAntworte nur mit einer JSON-Liste der korrigierten Karten, ohne weiteren Text.`;
 }
 
+
+// Entwurf des Import-Werkzeugs (Bereich, Kategorie, Thema, Anzahl, eigene Wendungen). Er bleibt im Gerätespeicher und in der Sicherung.
+export const DRAFT_KEY = "cards";
+const COUNTS = [5, 10, 15, 20];
+export function loadDraft(state) {
+  const d = state.drafts && state.drafts[DRAFT_KEY];
+  const out = { area: "", cat: "", topic: "", count: 10, terms: "" };
+  if (!isObj(d)) return out;
+  if (d.area in AREAS) out.area = d.area;
+  if (typeof d.cat === "string" && (d.cat === "" || CATS.includes(d.cat))) out.cat = d.cat;
+  if (typeof d.topic === "string" && (d.topic === "" || TOPICS.includes(d.topic))) out.topic = d.topic;
+  if (COUNTS.includes(d.count)) out.count = d.count;
+  if (typeof d.terms === "string") out.terms = d.terms.slice(0, 4000);
+  return out;
+}
+export function saveDraft(state, d) {
+  if (!isObj(state.drafts)) state.drafts = {};
+  state.drafts[DRAFT_KEY] = { area: d.area, cat: d.cat, topic: d.topic, count: d.count, terms: d.terms };
+  return state;
+}

@@ -10,7 +10,7 @@ import { icon } from "../core/icons.js";
 import { AREAS } from "../core/cards.js";
 import { POOLS, pickExprs } from "../core/pick.js";
 import { viewOf } from "../core/variants.js";
-import { transferPrompt, claudePrompt, CLAUDE_KINDS } from "../core/prompts.js";
+import { transferPrompt, claudePrompt, CLAUDE_KINDS, CRITERIA } from "../core/prompts.js";
 import { needArea } from "./today.js";
 
 export const TRANSFER = { story: "Geschichte", speak: "Sprechen", write: "Schreiben" };
@@ -91,6 +91,14 @@ export async function render(root, app) {
   else bindTask(root, app);
 }
 
+// Aufklappbare Kriterien zur Selbstbewertung
+function criteriaHtml(kind, area) {
+  return `<details class="d"><summary>Bewertungskriterien ${kind === "speak" ? "Sprechen" : "Schreiben"}</summary><ul>` +
+    CRITERIA[kind].map(([t, x]) => `<li><strong>${esc(t)}:</strong> ${esc(x)}</li>`).join("") +
+    (area === "schule" ? CRITERIA.schule.map((x) => `<li>${esc(x)}</li>`).join("") : "") +
+    '</ul><p class="hint">Eigene Kriterien in Anlehnung an gängige Sprachprüfungen, keine amtliche Skala. Bewerte dich von 1 bis 5 oder lass Claude bewerten (Reiter „Aufträge für Claude“).</p></details>';
+}
+
 function taskHtml(app) {
   const d = draftOf(app);
   let h = controls(`<button type="button" class="small" id="trNew"${app.areaCards().length ? "" : " disabled"}>${d ? "Neue Aufgabe" : "Aufgabe erzeugen"}</button>`);
@@ -120,10 +128,12 @@ function taskHtml(app) {
     h += '<p class="prompt">Sprich zwei Minuten und baue so viele Ausdrücke wie möglich natürlich ein. Bewerte danach in der Liste oben, welche du verwendet hast.</p>' +
       `<div class="timer" id="tm">${fmt(ui.left || SECS)}</div>` +
       `<div class="btnrow"><button type="button" id="tmStart">${ui.timer ? "Stopp" : "Start"}</button><button type="button" id="tmReset">Zurücksetzen</button></div>` +
-      `<label class="field" for="spNotes">Stichpunkte (optional)</label><textarea class="mid" id="spNotes" lang="es">${esc(d.notes || "")}</textarea>`;
+      `<label class="field" for="spNotes">Stichpunkte (optional)</label><textarea class="mid" id="spNotes" lang="es">${esc(d.notes || "")}</textarea>` +
+      criteriaHtml("speak", app.state.prefs.area);
   } else {
     h += `<label class="field" for="trText">Dein Text</label><textarea class="tall" id="trText" lang="es" spellcheck="false">${esc(d.text || "")}</textarea>` +
       `<p class="hint" id="trWc">${words(d.text || "")} Wörter</p>`;
+    if (ui.sub === "write") h += criteriaHtml("write", app.state.prefs.area);
   }
   h += "</div>";
   h += d.settled

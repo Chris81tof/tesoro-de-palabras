@@ -101,3 +101,7 @@ Auslöser war eine Karte („siempre que“, Subjuntivo) in „Bedeutung Deutsch
 
 - Der Nutzer lässt die Beispielkarten vor der Nutzung prüfen.
 - Eigene Texte und Aufgaben füllt der Nutzer später per Prompt und Import.
+
+## Nachtrag: Funktionen aus dem Vergleich mit dem englischen Trainer
+Eingebaut und getestet: Zurück/Überspringen in der Übung (`session.js`), Knopf „Zu leicht“ (nicht bei Beispielkarten), „Eigene Karten kopieren“ (JSON, Hinweis auf öffentliches Repository), „Entfernte Startkarten zurückholen“ und „Beispielkarten wieder einblenden“, Bewertungskriterien Sprechen/Schreiben (eigene, keine amtliche Skala), gespeicherter Import-Entwurf, Filter „Bis B1 (zu leicht?)“, Kategorie-Symbole.
+Offen: Synonyme (Entscheidung über die spanische Registerskala nötig).

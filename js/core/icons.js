@@ -27,6 +27,15 @@ const P = {
   tile: '<rect x="4" y="4" width="16" height="16"/><path d="M12 4v16M4 12h16"/>',
   edit: '<path d="M4.5 19.5l.9-4L16.2 4.7a2.1 2.1 0 0 1 3 3L8.4 18.6Z"/><path d="M14.5 6.5l3 3"/>',
   ok: '<path d="M4.5 12.5l5 5 10-11"/>',
+  link: '<path d="M9.5 14.5l5-5M8 11l-2 2a3.2 3.2 0 0 0 4.5 4.5l2-2M16 13l2-2A3.2 3.2 0 0 0 13.5 6.5l-2 2"/>',
+  prep: '<path d="M4 12h13M13 7l5 5-5 5"/>',
+  wave: '<path d="M3.5 9c2-2.5 3.5-2.5 5.5 0s3.5 2.5 5.5 0 3.5-2.5 5.5 0M3.5 15c2-2.5 3.5-2.5 5.5 0s3.5 2.5 5.5 0 3.5-2.5 5.5 0"/>',
+  quote: '<path d="M6 8h4v5H6zM6 13c0 2-1 3-2 3.5M14 8h4v5h-4zM14 13c0 2-1 3-2 3.5"/>',
+  build: '<path d="M4 16h6v4H4zM14 16h6v4h-6zM9 8h6v4H9z"/>',
+  spark: '<path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8Z"/>',
+  swap: '<path d="M5 8h13M14 4l4 4-4 4M19 16H6M10 12l-4 4 4 4"/>',
+  mask: '<path d="M4 7c4-2 12-2 16 0v4c0 4-3 7-8 8-5-1-8-4-8-8Z"/><path d="M8.5 11h2M13.5 11h2"/>',
+  dots: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>',
   warn: '<path d="M12 3.5 21.5 20h-19Z"/><path d="M12 10v5M12 17.3v.4"/>'
 };
 
@@ -35,3 +44,10 @@ export function icon(name) {
 }
 
 export const ICON_NAMES = Object.keys(P);
+
+// Symbol je Kategorie (nur Zusatz zum Text, nie die einzige Information)
+export const CAT_ICON = {
+  "Kollokation": "link", "Verb + Präposition": "prep", "Subjuntivo-Auslöser": "wave", "Feste Wendung": "quote",
+  "Wortbildung": "build", "Idiom": "spark", "Konnektor": "swap", "Falscher Freund": "mask", "Sonstiges": "dots"
+};
+export const catIcon = (cat) => icon(CAT_ICON[cat] || "tile");
